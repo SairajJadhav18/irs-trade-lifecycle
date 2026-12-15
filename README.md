@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/SairajJadhav18/irs-trade-lifecycle/actions/workflows/ci.yml/badge.svg)](https://github.com/SairajJadhav18/irs-trade-lifecycle/actions/workflows/ci.yml)
 
-**Live demo:** https://sairajjadhav18.github.io/irs-trade-lifecycle/
+**Live demo:** _Netlify link coming soon_ (screenshots below)
 
 A business-analysis portfolio project that follows a fixed-for-floating interest rate swap (IRS) from **execution → booking → confirmation → rate resets → settlement → maturity**, including breaks, cancellations, failed payments and early termination.
 
@@ -24,7 +24,7 @@ It pairs the documents a business analyst writes with a working PostgreSQL model
 | **11 business queries**: blotter, confirmation ageing (T+1), audit trail, settlement ladder, exposure by tenor, settlement exceptions, maturities, cash-flow schedule, realised coupon cash, STP rate, data-quality rules | [db/queries.sql](db/queries.sql) |
 | **20 automated tests** mapped to the acceptance criteria | [tests/db.test.ts](tests/db.test.ts) |
 | **Web demo** (TypeScript + Vite; PostgreSQL runs in the browser via PGlite/WebAssembly) | [web/](web/) |
-| **CI**: loads the SQL into PostgreSQL 16, runs tests and type checks, builds and deploys the demo | [.github/workflows/ci.yml](.github/workflows/ci.yml) |
+| **CI**: loads the SQL into PostgreSQL 16, runs tests and type checks, builds the demo | [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 
 ## The lifecycle
 
@@ -81,7 +81,6 @@ psql -d irs -f db/queries.sql
 
 ## Deploying
 
-- **GitHub Pages**: the CI workflow deploys `dist/` on every push to `main`.
 - **Netlify**: `netlify.toml` is included. In Netlify choose *Add new site → Import an existing project*, pick this repository, and it builds with `npm test && npm run build` and publishes `dist/`.
 
 ## Simplifications (documented in the BRD)
