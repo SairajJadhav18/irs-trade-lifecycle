@@ -1,0 +1,26 @@
+{
+  "name": "irs-trade-lifecycle",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Vanilla interest rate swap trade lifecycle: BRD/FRD, process flows, PostgreSQL model and an in-browser demo.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "marked": "^18.4.2",
+    "mermaid": "^12.4.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  }
+}
