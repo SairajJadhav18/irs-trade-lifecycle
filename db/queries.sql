@@ -51,7 +51,7 @@ SELECT c.payment_date AS value_date, t.currency, cp.short_name AS counterparty, 
   JOIN irs_leg l USING (trade_id, leg_no)
   JOIN trade t   ON t.trade_id = c.trade_id
   JOIN party cp  ON cp.party_id = t.counterparty_id
-  LEFT JOIN settlement s ON s.trade_id = t.trade_id AND s.value_date = c.payment_date
+  LEFT JOIN settlement s ON s.trade_id = t.trade_id AND s.value_date = c.payment_date AND s.settlement_type = 'COUPON'
   CROSS JOIN sd
  WHERE t.status IN ('LIVE','CONFIRMED')
    AND c.status IN ('FIXED','PROJECTED')
@@ -77,7 +77,7 @@ SELECT cp.short_name AS counterparty, t.currency,
 
 -- @name: Q6 Settlement exceptions
 -- @desc: Failed or overdue settlements with the SSI in force, for the Operations exception queue (FR-13).
-SELECT t.trade_ref, cp.short_name AS counterparty, s.value_date, s.currency,
+SELECT t.trade_ref, cp.short_name AS counterparty, s.settlement_type, s.value_date, s.currency,
        s.net_amount, s.direction, s.status, s.fail_reason,
        (SELECT string_agg(ssi.account_ref || ' (' || ssi.valid_from || ' to ' || coalesce(ssi.valid_to::text, 'open') || ')', '; ')
           FROM ssi WHERE ssi.party_id = t.counterparty_id AND ssi.currency = s.currency) AS ssis_on_file
@@ -118,7 +118,7 @@ SELECT t.trade_ref, cp.short_name AS counterparty, t.currency, t.status,
   FROM settlement s
   JOIN trade t  ON t.trade_id = s.trade_id
   JOIN party cp ON cp.party_id = t.counterparty_id
- WHERE s.status = 'SETTLED'
+ WHERE s.status = 'SETTLED' AND s.settlement_type = 'COUPON'
  GROUP BY t.trade_ref, cp.short_name, t.currency, t.status
  ORDER BY t.trade_ref;
 
@@ -154,7 +154,7 @@ SELECT 'DQ3 trade status differs from last audit event', count(*)
 UNION ALL
 SELECT 'DQ4 settled amount differs from its cashflows', count(*)
   FROM settlement s
- WHERE s.status = 'SETTLED'
+ WHERE s.status = 'SETTLED' AND s.settlement_type = 'COUPON'
    AND s.net_amount <> (SELECT sum(CASE WHEN l.receiver_party_id = t.our_party_id THEN c.amount ELSE -c.amount END)
                           FROM cashflow c JOIN irs_leg l USING (trade_id, leg_no) JOIN trade t ON t.trade_id = c.trade_id
                          WHERE c.trade_id = s.trade_id AND c.payment_date = s.value_date AND c.status = 'SETTLED')

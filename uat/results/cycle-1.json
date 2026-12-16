@@ -1,0 +1,111 @@
+{
+  "cycle": 1,
+  "build": "4bf5879",
+  "executed_on": "2026-12-16",
+  "executed_by": "Sairaj Jadhav",
+  "total": 20,
+  "passed": 15,
+  "failed": 5,
+  "results": [
+    {
+      "id": "UAT-01",
+      "actual": "EXECUTED v1, UTI DEMO00HARBOURFRNT001IRST01, fixed payer HARBOURFRONT, float payer NORTHBRIDGE, 30 cash flows, events: EXECUTION.",
+      "result": "PASS"
+    },
+    {
+      "id": "UAT-02",
+      "actual": "Fixed leg payer MAPLERIDGE; 10 fixed and 20 float periods; 0 weekend payment dates.",
+      "result": "PASS"
+    },
+    {
+      "id": "UAT-03",
+      "actual": "Refused: \"No ISDA Master Agreement on file for BLUEHERON\". Trades saved: 0.",
+      "result": "PASS"
+    },
+    {
+      "id": "UAT-04",
+      "actual": "Refused: \"No valid SSI for CEDARPOINT in CAD\".",
+      "result": "PASS"
+    },
+    {
+      "id": "UAT-05",
+      "actual": "Refused: \"Fixed rate 0.35 outside tolerance (-5% to 20%)\".",
+      "result": "PASS"
+    },
+    {
+      "id": "UAT-06",
+      "actual": "Dates: \"new row for relation \"trade\" violates check constraint \"trade_check2\"\". Notional: \"new row for relation \"trade\" violates check constraint \"trade_notional_check\"\".",
+      "result": "FAIL"
+    },
+    {
+      "id": "UAT-07",
+      "actual": "Trade was saved with a Saturday trade date.",
+      "result": "FAIL"
+    },
+    {
+      "id": "UAT-08",
+      "actual": "Refused: \"duplicate key value violates unique constraint \"trade_uti_key\"\".",
+      "result": "FAIL"
+    },
+    {
+      "id": "UAT-09",
+      "actual": "Trader: refused (\"Role TRADER may not perform BOOK (requires MIDDLE_OFFICE)\"). Middle Office: allowed. Status BOOKED; last event EXECUTED → BOOKED.",
+      "result": "PASS"
+    },
+    {
+      "id": "UAT-10",
+      "actual": "Trade PENDING_CONFIRMATION; confirmation SENT v1 FPML-IRS-0012-V1.",
+      "result": "PASS"
+    },
+    {
+      "id": "UAT-11",
+      "actual": "Trade CONFIRMED; confirmation MATCHED, response time recorded: true.",
+      "result": "PASS"
+    },
+    {
+      "id": "UAT-12",
+      "actual": "CONFIRMED v2; fixed rates 0.031250; confirmations: SUPERSEDED v1, MATCHED v2; amend 0.031500 → 0.03125.",
+      "result": "PASS"
+    },
+    {
+      "id": "UAT-13",
+      "actual": "IRS-0012: CANCELLED, 0 open cash flows. IRS-0010: refused (\"Event CANCEL is not allowed when trade is CONFIRMED\").",
+      "result": "PASS"
+    },
+    {
+      "id": "UAT-14",
+      "actual": "IRS-0007 3d BREACH; IRS-0006 2d BREACH; IRS-0008 0d OK; IRS-0012 0d OK",
+      "result": "PASS"
+    },
+    {
+      "id": "UAT-15",
+      "actual": "IRS-0010 LIVE, first float period FIXED. Settlements 72 → 72, events 197 → 197.",
+      "result": "PASS"
+    },
+    {
+      "id": "UAT-16",
+      "actual": "Q6 rows: 1 (IRS-0003). After repair: PENDING via GL-CAD-990011. After EOD: SETTLED.",
+      "result": "PASS"
+    },
+    {
+      "id": "UAT-17",
+      "actual": "Settlement SETTLED via AF-USD-551234.",
+      "result": "FAIL"
+    },
+    {
+      "id": "UAT-18",
+      "actual": "TERMINATED; 0 open future cash flows; fee settlement: none.",
+      "result": "FAIL"
+    },
+    {
+      "id": "UAT-19",
+      "actual": "IRS-0011 MATURED; final payment SETTLED; data-quality breaks 0.",
+      "result": "PASS"
+    },
+    {
+      "id": "UAT-20",
+      "actual": "Direct status update refused; audit update refused; audit delete refused; events 193 → 193.",
+      "result": "PASS"
+    }
+  ]
+}

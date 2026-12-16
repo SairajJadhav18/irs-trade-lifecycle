@@ -252,7 +252,7 @@ async function pageTrade(ref: string) {
     JOIN lifecycle_event_type e USING (event_type) WHERE a.from_status = $1 AND e.allowed_role <> 'SYSTEM'
     AND a.event_type NOT IN ('SETTLEMENT','SETTLEMENT_REPAIR') ORDER BY e.allowed_role, a.event_type`, [t.status]);
   const confs = await q(`SELECT confirmation_id, trade_version, method, platform, fpml_message_id, sent_ts, response_ts, status, break_field, break_detail FROM confirmation WHERE trade_id = $1 ORDER BY confirmation_id`, [id]);
-  const setts = await q(`SELECT s.settlement_id, s.value_date, s.currency, s.net_amount, s.direction, s.status, s.fail_reason, ssi.account_ref, s.settled_ts
+  const setts = await q(`SELECT s.settlement_id, s.settlement_type, s.value_date, s.currency, s.net_amount, s.direction, s.status, s.fail_reason, ssi.account_ref, s.settled_ts
     FROM settlement s LEFT JOIN ssi USING (ssi_id) WHERE s.trade_id = $1 ORDER BY value_date DESC`, [id]);
   const cfs = await q(`SELECT c.payment_date, c.leg_no, l.leg_type, c.period_start, c.period_end, round(c.rate*100, 4) AS rate_pct, c.year_fraction, c.amount, c.status
     FROM cashflow c JOIN irs_leg l USING (trade_id, leg_no) WHERE c.trade_id = $1 ORDER BY c.payment_date, c.leg_no`, [id]);
@@ -295,8 +295,8 @@ async function pageTrade(ref: string) {
     ${resultTable(confs)}
 
     <h2>Settlements</h2>
-    ${setts.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Value date</th><th>Ccy</th><th>Net amount</th><th>Direction</th><th>Status</th><th>SSI</th><th>Settled</th><th></th></tr></thead><tbody>
-      ${setts.map((s) => `<tr><td>${s.value_date}</td><td>${s.currency}</td><td class="num">${money(s.net_amount)}</td><td>${s.direction}</td>
+    ${setts.length ? `<div class="table-wrap"><table class="data"><thead><tr><th>Value date</th><th>Type</th><th>Ccy</th><th>Net amount</th><th>Direction</th><th>Status</th><th>SSI</th><th>Settled</th><th></th></tr></thead><tbody>
+      ${setts.map((s) => `<tr><td>${s.value_date}</td><td>${s.settlement_type}</td><td>${s.currency}</td><td class="num">${money(s.net_amount)}</td><td>${s.direction}</td>
         <td>${statusPill(s.status)}${s.fail_reason ? `<br/><small class="neg">${esc(s.fail_reason)}</small>` : ''}</td><td>${esc(s.account_ref ?? '')}</td><td>${ts(s.settled_ts)}</td>
         <td>${s.status === 'FAILED' ? `<button class="btn small primary" data-repair="${s.settlement_id}">Re-instruct</button>` : ''}</td></tr>`).join('')}
       </tbody></table></div>` : '<p class="note">No settlements yet.</p>'}
