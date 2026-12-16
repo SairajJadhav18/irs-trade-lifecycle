@@ -156,3 +156,5 @@ ol.steps li { margin: 8px 0; }
 table.data td { white-space: nowrap; }
 table.data td code { white-space: normal; word-break: break-all; display: inline-block; min-width: 260px; }
 .sqlpage > div { min-width: 0; }
+
+.doc td:first-child strong, .doc td strong { white-space: nowrap; }

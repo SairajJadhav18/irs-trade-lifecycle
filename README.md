@@ -22,9 +22,19 @@ It pairs the documents a business analyst writes with a working PostgreSQL model
 | **PostgreSQL schema and lifecycle engine**: 16 tables, state machine, role checks, triggers that block direct status changes and keep the audit trail append-only, schedule generation, end-of-day batch | [db/schema.sql](db/schema.sql) |
 | **Sample data**: 12 trades in every status, 2021–2026 history with ~70 settlements and 200 audit events | [db/seed.sql](db/seed.sql) |
 | **11 business queries**: blotter, confirmation ageing (T+1), audit trail, settlement ladder, exposure by tenor, settlement exceptions, maturities, cash-flow schedule, realised coupon cash, STP rate, data-quality rules | [db/queries.sql](db/queries.sql) |
-| **20 automated tests** mapped to the acceptance criteria | [tests/db.test.ts](tests/db.test.ts) |
+| **UAT package**: plan (scope, approach, roles, entry/exit criteria, severity scale, sign-off), 20 scenarios traced to user stories, **two execution cycles** (cycle 1: 15/20 passed, 5 defects; cycle 2 after fixes: 20/20) and a defect log with root causes, fixes and retests | [docs/UAT-plan.md](docs/UAT-plan.md), [docs/UAT-scenarios-and-results.md](docs/UAT-scenarios-and-results.md), [docs/UAT-defect-log.md](docs/UAT-defect-log.md) |
+| **40 automated tests**: 20 unit tests on the database plus the 20 UAT scenarios kept as a regression suite | [tests/](tests/), [uat/](uat/) |
 | **Web demo** (TypeScript + Vite; PostgreSQL runs in the browser via PGlite/WebAssembly) | [web/](web/) |
 | **CI**: loads the SQL into PostgreSQL 16, runs tests and type checks, builds the demo | [.github/workflows/ci.yml](.github/workflows/ci.yml) |
+
+## UAT in brief
+
+I wrote the scenarios from the acceptance criteria before testing, then executed them on the build I had delivered. Cycle 1 failed 5 of 20, and the failures were real defects: the worst (DEF-04, High) was that a payment kept the settlement instruction it was built with, so a client's SSI change made just before the value date was ignored and cash would go to a closed account. After the fixes, cycle 2 re-ran all 20 scenarios: 20 passed. One holiday-calendar item was deferred, with a workaround. The scenarios now run in CI on every change.
+
+| Cycle | Build | Passed | Defects |
+|---|---|---|---|
+| 1 | `4bf5879` | 15 / 20 | DEF-01 to DEF-05 opened (1 High, 2 Medium, 2 Low), DEF-06 deferred |
+| 2 | `129f4b8` | 20 / 20 | DEF-01 to DEF-05 closed |
 
 ## The lifecycle
 
@@ -62,12 +72,15 @@ Every status change goes through `apply_lifecycle_event()`, which checks the eve
 | ![Flow](screenshots/04-process-flow.png) Process flows | ![BRD](screenshots/05-brd.png) BRD / FRD |
 | ![Model](screenshots/06-data-model.png) Data model | ![SQL](screenshots/07-sql-workbench.png) SQL workbench |
 | ![Capture](screenshots/08-capture-trade.png) Trade capture | ![Rejected](screenshots/09-role-rejected.png) Role check rejected by the database |
+| ![UAT plan](screenshots/10-uat-plan.png) UAT plan | ![UAT results](screenshots/11-uat-results.png) UAT scenarios and results by cycle |
+| ![Defects](screenshots/12-defect-log.png) Defect log | |
 
 ## Run it locally
 
 ```bash
 npm install
-npm test          # 20 tests against an in-memory PostgreSQL (PGlite)
+npm test          # 40 tests against an in-memory PostgreSQL (PGlite)
+npm run uat -- 3  # execute the UAT scenarios as a new cycle; writes uat/results/cycle-3.json
 npm run dev       # demo at http://localhost:5173
 ```
 
