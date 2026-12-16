@@ -5,6 +5,9 @@ import { parseNamedQueries, type NamedQuery } from './sqlsplit';
 import brdMd from '../../docs/BRD.md?raw';
 import flowsMd from '../../docs/process-flows.md?raw';
 import modelMd from '../../docs/data-model.md?raw';
+import uatPlanMd from '../../docs/UAT-plan.md?raw';
+import uatResultsMd from '../../docs/UAT-scenarios-and-results.md?raw';
+import defectsMd from '../../docs/UAT-defect-log.md?raw';
 import queriesSql from '../../db/queries.sql?raw';
 
 const REPO = 'https://github.com/SairajJadhav18/irs-trade-lifecycle';
@@ -79,6 +82,9 @@ const NAV: [string, string, string][] = [
   ['Analysis', '#/brd', 'BRD / FRD'],
   ['Analysis', '#/flows', 'Process flows'],
   ['Analysis', '#/model', 'Data model'],
+  ['Testing (UAT)', '#/uat', 'UAT plan'],
+  ['Testing (UAT)', '#/uat-results', 'Scenarios & results'],
+  ['Testing (UAT)', '#/defects', 'Defect log'],
   ['Live demo', '#/blotter', 'Trade blotter'],
   ['Live demo', '#/new', 'Capture a trade'],
   ['Live demo', '#/sql', 'SQL workbench'],
@@ -92,7 +98,7 @@ async function shell(inner: string) {
   const nav = NAV.map(([g, href, label]) => {
     const head = g !== group ? `<div class="group">${g}</div>` : '';
     group = g;
-    const active = hash === href || (href !== '#/' && hash.startsWith(href)) || (href === '#/blotter' && hash.startsWith('#/trade'));
+    const active = hash === href || (href !== '#/' && href !== '#/uat' && hash.startsWith(href + '/')) || (href === '#/blotter' && hash.startsWith('#/trade'));
     return `${head}<a href="${href}" class="${active ? 'active' : ''}">${label}</a>`;
   }).join('');
   app.innerHTML = `
@@ -153,13 +159,14 @@ async function pageOverview() {
        (BRD/FRD, user stories, acceptance criteria, process flows, FpML data mapping) with a working PostgreSQL model
        that enforces the same rules.</p>
     <p>The database runs in your browser (PostgreSQL compiled to WebAssembly). Everything you change is saved locally and can be reset.</p>
-    <div class="tags"><span>BRD / FRD</span><span>16 functional requirements</span><span>10 user stories</span><span>Process &amp; state flows</span><span>PostgreSQL + PL/pgSQL</span><span>FpML mapping</span><span>20 automated tests</span><span>TypeScript</span><span>CI</span></div>
+    <div class="tags"><span>BRD / FRD</span><span>16 functional requirements</span><span>10 user stories</span><span>Process &amp; state flows</span><span>PostgreSQL + PL/pgSQL</span><span>FpML mapping</span><span>UAT: 20 scenarios, 2 cycles</span><span>40 automated tests</span><span>TypeScript</span><span>CI</span></div>
   </section>
 
   <div class="grid cols-3">
     <a class="card" href="#/brd"><h3>📄 Requirements (BRD / FRD)</h3><p>Background, scope, objectives, business and functional requirements, user stories with Given/When/Then acceptance criteria, business rules, FpML mapping, traceability.</p></a>
     <a class="card" href="#/flows"><h3>🔀 Process flows</h3><p>Swim-lane flow across Front Office, Middle Office, counterparty, Operations and the batch; trade status state model; confirmation break sequence; end-of-day steps.</p></a>
     <a class="card" href="#/model"><h3>🗄️ Data model</h3><p>Entity-relationship diagram, data dictionary and the database functions that implement the lifecycle engine.</p></a>
+    <a class="card" href="#/uat"><h3>✅ UAT package</h3><p>UAT plan with entry/exit criteria, 20 scenarios traced to user stories, two execution cycles (15/20 then 20/20) and a defect log with root causes and fixes.</p></a>
     <a class="card" href="#/blotter"><h3>📊 Trade blotter</h3><p>${counts.trades} sample trades in every status, exception alerts, and a detail page per trade with actions, confirmations, settlements, cash flows and audit trail.</p></a>
     <a class="card" href="#/new"><h3>✍️ Capture a trade</h3><p>Book a new swap. Validation for ISDA, SSIs, rate tolerance and user role happens in the database.</p></a>
     <a class="card" href="#/sql"><h3>🧮 SQL workbench</h3><p>Eleven business queries (ageing, settlement ladder, exposures, exceptions, data quality) and a free-form SQL editor.</p></a>
@@ -188,6 +195,11 @@ async function renderDoc(md: string) {
     .replace(/<pre><code class="language-mermaid">([\s\S]*?)<\/code><\/pre>/g, (_m, code) => `<div class="mermaid">${code}</div>`)
     .replace(/href="process-flows\.md"/g, 'href="#/flows"')
     .replace(/href="data-model\.md"/g, 'href="#/model"')
+    .replace(/href="BRD\.md"/g, 'href="#/brd"')
+    .replace(/href="UAT-plan\.md"/g, 'href="#/uat"')
+    .replace(/href="UAT-scenarios-and-results\.md"/g, 'href="#/uat-results"')
+    .replace(/href="UAT-defect-log\.md"/g, 'href="#/defects"')
+    .replace(/href="\.\.\/(uat\/[^"]+)"/g, `href="${REPO}/blob/main/$1" target="_blank"`)
     .replace(/href="\.\.\/(db\/[^"]+|tests[^"]*)"/g, `href="${REPO}/tree/main/$1" target="_blank"`);
   await shell(`<article class="doc">${fixed}</article>`);
   if (document.querySelector('.mermaid')) {
@@ -434,6 +446,9 @@ async function route() {
     else if (h === '#/brd') await renderDoc(brdMd);
     else if (h === '#/flows') await renderDoc(flowsMd);
     else if (h === '#/model') await renderDoc(modelMd);
+    else if (h === '#/uat') await renderDoc(uatPlanMd);
+    else if (h === '#/uat-results') await renderDoc(uatResultsMd);
+    else if (h === '#/defects') await renderDoc(defectsMd);
     else if (h === '#/blotter') await pageBlotter();
     else if (h.startsWith('#/trade/')) await pageTrade(decodeURIComponent(h.slice(8)));
     else if (h === '#/new') await pageNew();

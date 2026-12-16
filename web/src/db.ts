@@ -3,7 +3,7 @@ import schemaSql from '../../db/schema.sql?raw';
 import seedSql from '../../db/seed.sql?raw';
 
 // Bump when schema or seed change so returning visitors get fresh data.
-const DATA_VERSION = '2026-12-15.2';
+const DATA_VERSION = '2026-12-16.1';
 const STORE = 'idb://irs-trade-lifecycle';
 const VERSION_KEY = 'irs-demo-data-version';
 
