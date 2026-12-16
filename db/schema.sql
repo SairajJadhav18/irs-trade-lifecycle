@@ -194,6 +194,7 @@ CREATE TABLE settlement (
     trade_id         int           NOT NULL REFERENCES trade(trade_id),
     value_date       date          NOT NULL,
     currency         char(3)       NOT NULL,
+    settlement_type  varchar(10)   NOT NULL DEFAULT 'COUPON' CHECK (settlement_type IN ('COUPON','FEE')),
     net_amount       numeric(18,2) NOT NULL,     -- + we receive, - we pay
     direction        varchar(7)    GENERATED ALWAYS AS (CASE WHEN net_amount >= 0 THEN 'RECEIVE' ELSE 'PAY' END) STORED,
     ssi_id           int           REFERENCES ssi(ssi_id),
@@ -202,7 +203,7 @@ CREATE TABLE settlement (
     fail_reason      varchar(120),
     reinstructed_on  date,
     settled_ts       timestamptz,
-    UNIQUE (trade_id, value_date),
+    UNIQUE (trade_id, value_date, settlement_type),
     CHECK (status <> 'FAILED'  OR fail_reason IS NOT NULL),
     CHECK (status <> 'SETTLED' OR settled_ts IS NOT NULL)
 );
@@ -247,6 +248,20 @@ BEGIN
         END LOOP;
     END IF;
     RETURN adj;
+END $$;
+
+CREATE FUNCTION is_business_day(d date) RETURNS boolean
+LANGUAGE sql IMMUTABLE AS $$ SELECT extract(isodow FROM d) < 6 $$;
+
+CREATE FUNCTION add_business_days(d date, n int) RETURNS date
+LANGUAGE plpgsql IMMUTABLE AS $$
+DECLARE r date := d; i int := 0;
+BEGIN
+    WHILE i < n LOOP
+        r := r + 1;
+        IF is_business_day(r) THEN i := i + 1; END IF;
+    END LOOP;
+    RETURN r;
 END $$;
 
 CREATE FUNCTION year_fraction(d1 date, d2 date, dc varchar) RETURNS numeric
@@ -384,6 +399,17 @@ BEGIN
         UPDATE cashflow SET status = 'CANCELLED'
          WHERE trade_id = p_trade_id AND status IN ('PROJECTED','FIXED')
            AND payment_date > p_event_ts::date;
+        -- DEF-05: the unwind fee becomes a settlement Operations can pay or receive (T+2)
+        IF coalesce((p_details->>'unwind_fee')::numeric, 0) <> 0 THEN
+            INSERT INTO settlement(trade_id, settlement_type, value_date, currency, net_amount, ssi_id)
+            SELECT t.trade_id, 'FEE', vd, t.currency,
+                   CASE WHEN p_details->>'fee_direction' = 'PAY' THEN -1 ELSE 1 END * abs((p_details->>'unwind_fee')::numeric),
+                   (SELECT s.ssi_id FROM ssi s WHERE s.party_id = t.counterparty_id AND s.currency = t.currency
+                       AND s.valid_from <= vd AND (s.valid_to IS NULL OR s.valid_to >= vd)
+                     ORDER BY s.valid_from DESC LIMIT 1)
+              FROM trade t, LATERAL (SELECT add_business_days(p_event_ts::date, 2) AS vd) d
+             WHERE t.trade_id = p_trade_id;
+        END IF;
     ELSIF p_event_type = 'SEND_CONFIRMATION' THEN
         UPDATE confirmation SET status = 'SUPERSEDED'
          WHERE trade_id = p_trade_id AND status IN ('SENT','MISMATCHED');
@@ -492,27 +518,43 @@ BEGIN
        AND c.payment_date <= p_date + 5
      GROUP BY c.trade_id, c.payment_date, t.currency, t.counterparty_id, t.our_party_id
     HAVING bool_and(c.status = 'FIXED')
-    ON CONFLICT (trade_id, value_date) DO NOTHING;
+    ON CONFLICT (trade_id, value_date, settlement_type) DO NOTHING;
     GET DIAGNOSTICS n_built = ROW_COUNT;
 
     -- 4. Instruct payments due in the next 2 days; settle those due today or earlier
     UPDATE settlement s SET status = 'INSTRUCTED'
       FROM trade t
-     WHERE t.trade_id = s.trade_id AND t.status = 'LIVE'
+     WHERE t.trade_id = s.trade_id
+       AND (t.status = 'LIVE' OR (s.settlement_type = 'FEE' AND t.status = 'TERMINATED'))
        AND s.status = 'PENDING' AND s.value_date BETWEEN p_date + 1 AND p_date + 2;
     GET DIAGNOSTICS n_instr = ROW_COUNT;
 
-    FOR r IN SELECT s.settlement_id, s.trade_id, s.value_date, s.net_amount, s.direction, s.currency, s.reinstructed_on
+    FOR r IN SELECT s.settlement_id, s.trade_id, s.value_date, s.net_amount, s.direction, s.currency,
+                    s.reinstructed_on, s.settlement_type, t.counterparty_id
                FROM settlement s JOIN trade t ON t.trade_id = s.trade_id
-              WHERE t.status = 'LIVE' AND s.status IN ('PENDING','INSTRUCTED')
+              WHERE (t.status = 'LIVE' OR (s.settlement_type = 'FEE' AND t.status = 'TERMINATED'))
+                AND s.status IN ('PENDING','INSTRUCTED')
                 AND s.value_date <= p_date
               ORDER BY s.value_date, s.trade_id LOOP
+        -- DEF-04: use the SSI in force on the value date (or repair date), not the one found when the payment was built
+        UPDATE settlement SET ssi_id = coalesce(
+                 (SELECT x.ssi_id FROM ssi x
+                   WHERE x.party_id = r.counterparty_id AND x.currency = r.currency
+                     AND x.valid_from <= coalesce(greatest(r.value_date, r.reinstructed_on), r.value_date)
+                     AND (x.valid_to IS NULL OR x.valid_to >= coalesce(greatest(r.value_date, r.reinstructed_on), r.value_date))
+                   ORDER BY x.valid_from DESC LIMIT 1),
+                 CASE WHEN r.reinstructed_on IS NOT NULL THEN ssi_id END)
+         WHERE settlement_id = r.settlement_id;
         UPDATE settlement SET status = 'SETTLED', settled_ts = coalesce(greatest(r.value_date, r.reinstructed_on), r.value_date) + time '15:00'
          WHERE settlement_id = r.settlement_id AND ssi_id IS NOT NULL;
         IF NOT FOUND THEN
             UPDATE settlement SET status = 'FAILED', fail_reason = 'No valid SSI on value date'
              WHERE settlement_id = r.settlement_id;
             CONTINUE;
+        END IF;
+        IF r.settlement_type = 'FEE' THEN
+            n_settled := n_settled + 1;
+            CONTINUE;      -- trade is terminal; the fee is recorded on the settlement itself
         END IF;
         UPDATE cashflow SET status = 'SETTLED'
          WHERE trade_id = r.trade_id AND payment_date = r.value_date AND status = 'FIXED';
@@ -641,6 +683,22 @@ BEGIN
     IF EXISTS (SELECT 1 FROM trade WHERE trade_ref = p_trade_ref) THEN
         RAISE EXCEPTION 'Trade reference % already exists', p_trade_ref;
     END IF;
+    -- DEF-01 / DEF-02: business-language validation of the economic terms
+    IF p_notional IS NULL OR p_notional <= 0 THEN
+        RAISE EXCEPTION 'Notional must be greater than zero (got %)', p_notional;
+    END IF;
+    IF NOT is_business_day(p_trade_date) THEN
+        RAISE EXCEPTION 'Trade date % is not a business day', p_trade_date;
+    END IF;
+    IF NOT is_business_day(p_effective_date) THEN
+        RAISE EXCEPTION 'Effective date % is not a business day', p_effective_date;
+    END IF;
+    IF p_effective_date < p_trade_date THEN
+        RAISE EXCEPTION 'Effective date % is before trade date %', p_effective_date, p_trade_date;
+    END IF;
+    IF p_maturity_date <= p_effective_date THEN
+        RAISE EXCEPTION 'Maturity date % must be after effective date %', p_maturity_date, p_effective_date;
+    END IF;
     SELECT party_id INTO v_us FROM party WHERE is_internal LIMIT 1;
     SELECT party_id INTO v_cpty FROM party WHERE short_name = p_counterparty AND NOT is_internal;
     IF v_cpty IS NULL THEN RAISE EXCEPTION 'Unknown counterparty %', p_counterparty; END IF;
@@ -662,6 +720,12 @@ BEGIN
     END IF;
 
     v_uti := (SELECT lei FROM party WHERE party_id = v_us) || upper(regexp_replace(p_trade_ref, '[^A-Za-z0-9]', '', 'g'));
+
+    -- DEF-03: clear message instead of a unique-key error
+    IF EXISTS (SELECT 1 FROM trade WHERE uti = v_uti) THEN
+        RAISE EXCEPTION 'UTI % already exists (trade %); choose a different trade reference',
+              v_uti, (SELECT trade_ref FROM trade WHERE uti = v_uti);
+    END IF;
 
     INSERT INTO trade(trade_ref, uti, book_id, our_party_id, counterparty_id, trader_id,
                       execution_ts, trade_date, effective_date, maturity_date, notional, currency)
