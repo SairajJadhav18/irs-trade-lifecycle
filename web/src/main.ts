@@ -2,6 +2,8 @@ import './style.css';
 import { marked } from 'marked';
 import { initDb, resetDb, q, db } from './db';
 import { parseNamedQueries, type NamedQuery } from './sqlsplit';
+import { guide, explainEvent, explainRefusal, pageHint, showPageHint, guideEnabled, setGuideEnabled, closeGuide } from './guide';
+import type { FlowPoint } from './landscape';
 import brdMd from '../../docs/BRD.md?raw';
 import flowsMd from '../../docs/process-flows.md?raw';
 import modelMd from '../../docs/data-model.md?raw';
@@ -37,15 +39,6 @@ function statusPill(s: string) {
     BREACH: 'bad', OK: 'ok',
   };
   return `<span class="pill ${cls[s] ?? ''}">${esc(s)}</span>`;
-}
-
-function toast(msg: string, ok = true) {
-  document.querySelectorAll('.toast').forEach((t) => t.remove());
-  const el = document.createElement('div');
-  el.className = `toast ${ok ? 'ok' : 'bad'}`;
-  el.textContent = msg;
-  document.body.appendChild(el);
-  setTimeout(() => el.remove(), ok ? 3500 : 7000);
 }
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -86,6 +79,7 @@ const NAV: [string, string, string][] = [
   ['Testing (UAT)', '#/uat-results', 'Scenarios & results'],
   ['Testing (UAT)', '#/defects', 'Defect log'],
   ['Live demo', '#/blotter', 'Trade blotter'],
+  ['Live demo', '#/landscape', '3D cash-flow landscape'],
   ['Live demo', '#/new', 'Capture a trade'],
   ['Live demo', '#/sql', 'SQL workbench'],
 ];
@@ -116,6 +110,8 @@ async function shell(inner: string) {
         <span>Business date <span class="date">${esc(bd)}</span></span>
         <button class="btn small" id="eod" title="Roll to the next weekday and run the end-of-day batch">Run end of day ▸</button>
         <span class="spacer"></span>
+        <button class="btn small" id="guideBtn" title="Explain this page">? Guide</button>
+        <label title="Show explanations after each action"><input type="checkbox" id="guideOn" ${guideEnabled() ? 'checked' : ''}> Explain my actions</label>
         <label>Acting as
           <select id="actor">${users.map((u) => `<option value="${u.user_id}" ${u.user_id === currentUser ? 'selected' : ''}>${esc(u.full_name)}</option>`).join('')}</select>
         </label>
@@ -129,18 +125,28 @@ async function shell(inner: string) {
     localStorage.setItem('irs-demo-user', currentUser);
     route();
   });
+  document.getElementById('guideBtn')!.addEventListener('click', () => showPageHint(location.hash || '#/'));
+  document.getElementById('guideOn')!.addEventListener('change', (e) => setGuideEnabled((e.target as HTMLInputElement).checked));
   document.getElementById('eod')!.addEventListener('click', async () => {
     try {
       const r = (await q<{ r: Record<string, number | string> }>('SELECT roll_business_date() AS r'))[0].r;
-      toast(`End of day ${r.business_date}: ${r.activated} activated, ${r.rate_resets} rate resets, ${r.settled} settled, ${r.matured} matured.`);
-      route();
-    } catch (e) { toast(errMsg(e), false); }
+      await route();
+      const failed = (await q<{ n: number }>(`SELECT count(*)::int AS n FROM settlement WHERE status = 'FAILED'`))[0].n;
+      guide(`End of day run for ${r.business_date}`,
+        `The overnight batch moved the system to the next business day and processed the book:<ul>
+          <li><b>${r.activated}</b> confirmed trade(s) reached their effective date and went LIVE</li>
+          <li><b>${r.rate_resets}</b> floating rate(s) were fixed for a new interest period</li>
+          <li><b>${r.instructed}</b> payment(s) due in the next two days were instructed</li>
+          <li><b>${r.settled}</b> payment(s) settled with the counterparty</li>
+          <li><b>${r.matured}</b> trade(s) made their final payment and MATURED</li></ul>`,
+        failed ? `${failed} payment(s) failed. Find them in the blotter's exceptions.` : 'open the blotter or a trade to see the changes.');
+    } catch (e) { explainRefusal(errMsg(e)); }
   });
   document.getElementById('reset')!.addEventListener('click', async () => {
     app.innerHTML = loadingHtml('Resetting demo data…');
     await resetDb((s) => (app.innerHTML = loadingHtml(s)));
-    toast('Demo data reset to 15 Dec 2026.');
-    route();
+    await route();
+    guide('Demo data reset', 'Everything is back to the original sample book on 15 Dec 2026. Changes are saved in your browser only.', undefined, 'info');
   });
 }
 
@@ -159,7 +165,7 @@ async function pageOverview() {
        (BRD/FRD, user stories, acceptance criteria, process flows, FpML data mapping) with a working PostgreSQL model
        that enforces the same rules.</p>
     <p>The database runs in your browser (PostgreSQL compiled to WebAssembly). Everything you change is saved locally and can be reset.</p>
-    <div class="tags"><span>BRD / FRD</span><span>16 functional requirements</span><span>10 user stories</span><span>Process &amp; state flows</span><span>PostgreSQL + PL/pgSQL</span><span>FpML mapping</span><span>UAT: 20 scenarios, 2 cycles</span><span>40 automated tests</span><span>TypeScript</span><span>CI</span></div>
+    <div class="tags"><span>BRD / FRD</span><span>16 functional requirements</span><span>10 user stories</span><span>Process &amp; state flows</span><span>PostgreSQL + PL/pgSQL</span><span>FpML mapping</span><span>UAT: 20 scenarios, 2 cycles</span><span>40 automated tests</span><span>3D view (three.js)</span><span>TypeScript</span><span>CI</span></div>
   </section>
 
   <div class="grid cols-3">
@@ -168,6 +174,7 @@ async function pageOverview() {
     <a class="card" href="#/model"><h3>🗄️ Data model</h3><p>Entity-relationship diagram, data dictionary and the database functions that implement the lifecycle engine.</p></a>
     <a class="card" href="#/uat"><h3>✅ UAT package</h3><p>UAT plan with entry/exit criteria, 20 scenarios traced to user stories, two execution cycles (15/20 then 20/20) and a defect log with root causes and fixes.</p></a>
     <a class="card" href="#/blotter"><h3>📊 Trade blotter</h3><p>${counts.trades} sample trades in every status, exception alerts, and a detail page per trade with actions, confirmations, settlements, cash flows and audit trail.</p></a>
+    <a class="card" href="#/landscape"><h3>🧊 3D cash-flow landscape</h3><p>Every monthly net payment in the book as an interactive 3D surface (three.js): receive vs pay, settled vs projected, with today's date marked. Click any bar to open the trade.</p></a>
     <a class="card" href="#/new"><h3>✍️ Capture a trade</h3><p>Book a new swap. Validation for ISDA, SSIs, rate tolerance and user role happens in the database.</p></a>
     <a class="card" href="#/sql"><h3>🧮 SQL workbench</h3><p>Eleven business queries (ageing, settlement ladder, exposures, exceptions, data quality) and a free-form SQL editor.</p></a>
   </div>
@@ -340,16 +347,19 @@ async function pageTrade(ref: string) {
         if (type === 'SEND_CONFIRMATION') details.method = fd.get('method');
         await q('SELECT apply_lifecycle_event($1, $2, $3, $4::jsonb)', [id, type, currentUser, JSON.stringify(details)]);
       }
-      toast(`${type.replaceAll('_', ' ')} applied to ${ref}.`);
-      route();
-    } catch (e) { toast(`Rejected by the database: ${errMsg(e)}`, false); }
+      const [last] = await q<{ event_type: string; from_status: string; to_status: string; details: Record<string, unknown> }>(
+        'SELECT event_type, from_status, to_status, details FROM lifecycle_event WHERE trade_id = $1 ORDER BY event_id DESC LIMIT 1', [id]);
+      await route();
+      explainEvent(type, ref, { ...last.details, __from: last.from_status, __to: last.to_status });
+    } catch (e) { explainRefusal(errMsg(e)); }
   }));
   document.querySelectorAll<HTMLButtonElement>('[data-repair]').forEach((b) => b.addEventListener('click', async () => {
     try {
       await q('SELECT reinstruct_settlement($1, $2)', [Number(b.dataset.repair), currentUser]);
-      toast('Settlement re-instructed with the current SSI. It will settle at the next end of day.');
-      route();
-    } catch (e) { toast(`Rejected by the database: ${errMsg(e)}`, false); }
+      await route();
+      guide('Failed payment repaired', 'Operations attached the settlement instruction that is valid today and put the payment back in the queue. The fix is logged as a SETTLEMENT REPAIR event in the audit trail.',
+        'click <i>Run end of day</i>: the payment settles and leaves the exceptions list.');
+    } catch (e) { explainRefusal(errMsg(e)); }
   }));
 }
 
@@ -397,9 +407,11 @@ async function pageNew() {
       await q(`SELECT book_irs_trade($1,$2,$3,$4,$5::date,$6::date,$7::date,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)`, [
         v.ref, v.book, v.cp, currentUser, v.td, v.eff, v.mat, Number(v.notional), v.ccy, v.dir === 'pay',
         Number(v.rate) / 100, v.idx, Number(v.spread || 0), Number(v.ff), Number(v.lf), v.fdc, v.ldc]);
-      toast(`${v.ref} booked. Next step: Middle Office validates it.`);
+      const [t] = await q<{ uti: string; n: number }>(`SELECT uti, (SELECT count(*)::int FROM cashflow c WHERE c.trade_id = t.trade_id) AS n FROM trade t WHERE trade_ref = $1`, [v.ref]);
       location.hash = `#/trade/${v.ref}`;
-    } catch (e) { toast(`Rejected by the database: ${errMsg(e)}`, false); }
+      setTimeout(() => guide(`${v.ref} captured`, `The trade passed every booking check (legal agreement, settlement instructions, rate tolerance, dates). It received UTI <code>${t.uti}</code> for regulatory reporting and ${t.n} scheduled cash flows. Status <span class="pill">EXECUTED</span>.`,
+        'switch <i>Acting as</i> to J. Chen (middle office) and <i>Book</i> it.'), 300);
+    } catch (e) { explainRefusal(errMsg(e)); }
   });
 }
 
@@ -438,9 +450,58 @@ async function pageSql() {
   run();
 }
 
+async function pageLandscape() {
+  const pts = await q<FlowPoint & { net: string }>(`
+    WITH bd AS (SELECT business_date FROM system_date),
+    flows AS (
+      SELECT t.trade_ref, cp.short_name AS counterparty, t.status, c.payment_date, c.status AS cf_status,
+             CASE WHEN l.receiver_party_id = t.our_party_id THEN 1 ELSE -1 END *
+             coalesce(c.amount, round(t.notional * (
+               (SELECT rf.rate FROM rate_fixing rf WHERE rf.float_index = l.float_index AND rf.fixing_date <= bd.business_date
+                 ORDER BY rf.fixing_date DESC LIMIT 1) + l.spread_bps / 10000) * c.year_fraction, 2)) AS amt,
+             EXISTS (SELECT 1 FROM settlement s WHERE s.trade_id = t.trade_id AND s.value_date = c.payment_date AND s.status = 'FAILED') AS failed
+        FROM cashflow c JOIN irs_leg l USING (trade_id, leg_no) JOIN trade t ON t.trade_id = c.trade_id
+        JOIN party cp ON cp.party_id = t.counterparty_id CROSS JOIN bd
+       WHERE c.status <> 'CANCELLED')
+    SELECT trade_ref, counterparty, status, date_trunc('month', payment_date)::date::text AS month, sum(amt) AS net,
+           CASE WHEN bool_or(cf_status = 'PROJECTED') THEN 'PROJECTED' WHEN bool_or(failed) THEN 'FAILED'
+                WHEN bool_and(cf_status = 'SETTLED') THEN 'SETTLED' ELSE 'KNOWN' END AS kind
+      FROM flows GROUP BY 1, 2, 3, 4 ORDER BY 1, 4`);
+  const points: FlowPoint[] = pts.map((p) => ({ ...p, net: Number(p.net) }));
+  const bd = (await q<{ d: string }>('SELECT business_date::text AS d FROM system_date'))[0].d;
+  const byTradeYear = new Map<string, Map<string, number>>();
+  const years = [...new Set(points.map((p) => p.month.slice(0, 4)))].sort();
+  for (const p of points) {
+    const m = byTradeYear.get(p.trade_ref) ?? new Map();
+    m.set(p.month.slice(0, 4), (m.get(p.month.slice(0, 4)) ?? 0) + p.net);
+    byTradeYear.set(p.trade_ref, m);
+  }
+  await shell(`
+    <h1>3D cash-flow landscape</h1>
+    <p class="lead">Every net interest payment in the book, built live from the database: one row per swap, one bar per month.
+      Height is the net amount for that month. Faded bars are future floating payments projected at the latest fixing.</p>
+    <div class="legend">
+      <span><i class="sw" style="background:#257de0"></i>We receive (bar up)</span>
+      <span><i class="sw" style="background:#ec4647"></i>We pay (bar down)</span>
+      <span><i class="sw" style="background:#257de0;opacity:.38"></i>Projected</span>
+      <span><i class="sw" style="background:#fbb315"></i>Payment failed</span>
+      <span class="note">Drag to rotate · scroll to zoom · right-drag to pan · click a bar to open the trade</span>
+    </div>
+    <div class="scene-wrap" id="scene"><div class="scene-tip" id="tip"></div></div>
+    <details class="card" style="margin-top:16px"><summary><b>Data table</b>: net cash by trade and year (same data as the 3D view)</summary>
+      <div class="table-wrap" style="margin-top:10px"><table class="data"><thead><tr><th>Trade</th>${years.map((y) => `<th>${y}</th>`).join('')}</tr></thead><tbody>
+      ${[...byTradeYear.entries()].map(([ref, m]) => `<tr><td><a href="#/trade/${ref}">${ref}</a></td>${years.map((y) => `<td class="num">${m.has(y) ? money(m.get(y), 0) : ''}</td>`).join('')}</tr>`).join('')}
+      </tbody></table></div></details>`);
+  const { mountLandscape } = await import('./landscape');
+  const host = document.getElementById('scene')!;
+  cleanup = mountLandscape(host, document.getElementById('tip')!, points, bd, (ref) => (location.hash = `#/trade/${ref}`));
+}
+
 // ---------------------------------------------------------------- router
+let cleanup: (() => void) | null = null;
 async function route() {
   const h = location.hash || '#/';
+  if (cleanup) { cleanup(); cleanup = null; }
   try {
     if (h === '#/' || h === '') await pageOverview();
     else if (h === '#/brd') await renderDoc(brdMd);
@@ -450,17 +511,19 @@ async function route() {
     else if (h === '#/uat-results') await renderDoc(uatResultsMd);
     else if (h === '#/defects') await renderDoc(defectsMd);
     else if (h === '#/blotter') await pageBlotter();
+    else if (h === '#/landscape') await pageLandscape();
     else if (h.startsWith('#/trade/')) await pageTrade(decodeURIComponent(h.slice(8)));
     else if (h === '#/new') await pageNew();
     else if (h === '#/sql') await pageSql();
     else await pageOverview();
+    pageHint(h);
   } catch (e) {
     app.innerHTML = `<div class="content"><div class="alert bad">Something went wrong: ${esc(errMsg(e))}</div></div>`;
     console.error(e);
   }
 }
 
-window.addEventListener('hashchange', () => { route(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { closeGuide(); route(); window.scrollTo(0, 0); });
 
 (async () => {
   app.innerHTML = loadingHtml('Starting PostgreSQL (WebAssembly)…');

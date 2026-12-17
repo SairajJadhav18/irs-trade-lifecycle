@@ -25,6 +25,8 @@ It pairs the documents a business analyst writes with a working PostgreSQL model
 | **UAT package**: plan (scope, approach, roles, entry/exit criteria, severity scale, sign-off), 20 scenarios traced to user stories, **two execution cycles** (cycle 1: 15/20 passed, 5 defects; cycle 2 after fixes: 20/20) and a defect log with root causes, fixes and retests | [docs/UAT-plan.md](docs/UAT-plan.md), [docs/UAT-scenarios-and-results.md](docs/UAT-scenarios-and-results.md), [docs/UAT-defect-log.md](docs/UAT-defect-log.md) |
 | **40 automated tests**: 20 unit tests on the database plus the 20 UAT scenarios kept as a regression suite | [tests/](tests/), [uat/](uat/) |
 | **Web demo** (TypeScript + Vite; PostgreSQL runs in the browser via PGlite/WebAssembly) | [web/](web/) |
+| **3D cash-flow landscape** (three.js): every monthly net payment of every swap, receive vs pay, settled vs projected, with today's date marked; hover for details, click a bar to open the trade; data table alternative | [web/src/landscape.ts](web/src/landscape.ts) |
+| **Guide pop-up**: after each action it explains in business terms what happened and what to do next; when the database refuses something it explains the control (e.g. segregation of duties) | [web/src/guide.ts](web/src/guide.ts) |
 | **CI**: loads the SQL into PostgreSQL 16, runs tests and type checks, builds the demo | [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 
 ## UAT in brief
@@ -66,6 +68,9 @@ Every status change goes through `apply_lifecycle_event()`, which checks the eve
 
 ## Screenshots
 
+![3D cash-flow landscape](screenshots/13-3d-landscape.png)
+
+
 | | |
 |---|---|
 | ![Blotter](screenshots/02-blotter.png) Trade blotter with exceptions | ![Trade](screenshots/03-trade-detail.png) Trade detail and lifecycle actions |
@@ -73,7 +78,8 @@ Every status change goes through `apply_lifecycle_event()`, which checks the eve
 | ![Model](screenshots/06-data-model.png) Data model | ![SQL](screenshots/07-sql-workbench.png) SQL workbench |
 | ![Capture](screenshots/08-capture-trade.png) Trade capture | ![Rejected](screenshots/09-role-rejected.png) Role check rejected by the database |
 | ![UAT plan](screenshots/10-uat-plan.png) UAT plan | ![UAT results](screenshots/11-uat-results.png) UAT scenarios and results by cycle |
-| ![Defects](screenshots/12-defect-log.png) Defect log | |
+| ![Defects](screenshots/12-defect-log.png) Defect log | ![Guide](screenshots/14-guide.png) Guide pop-up after sending a confirmation |
+| ![Refusal](screenshots/15-guide-refusal.png) Guide explaining a refused action | |
 
 ## Run it locally
 
