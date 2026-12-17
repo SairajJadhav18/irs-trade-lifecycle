@@ -34,7 +34,7 @@ export function mountLandscape(host: HTMLElement, tip: HTMLElement, points: Flow
     return () => {};
   }
   const W = () => canvasHost.clientWidth, H = () => canvasHost.clientHeight;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setPixelRatio(Math.max(Math.min(window.devicePixelRatio, 2), 1.5));
   renderer.setSize(W(), H());
   renderer.setClearColor('#f7f9fc');
   canvasHost.appendChild(renderer.domElement);
@@ -51,15 +51,15 @@ export function mountLandscape(host: HTMLElement, tip: HTMLElement, points: Flow
   const trades = [...new Set(points.map((p) => p.trade_ref))].sort();
   const m0 = Math.min(...points.map((p) => monthIndex(p.month)));
   const m1 = Math.max(...points.map((p) => monthIndex(p.month)));
-  const X_STEP = 0.42, Z_STEP = 3.0, BAR_W = 0.32, BAR_D = 1.5;
+  const X_STEP = 0.42, Z_STEP = 3.0, BAR_W = 0.34, BAR_D = 1.5;
   const maxAbs = Math.max(...points.map((p) => Math.abs(p.net)), 1);
   const H_SCALE = 9 / maxAbs;
   const xOf = (m: string) => (monthIndex(m) - m0) * X_STEP;
   const zOf = (ref: string) => trades.indexOf(ref) * Z_STEP;
   const width = (m1 - m0) * X_STEP, depth = (trades.length - 1) * Z_STEP;
 
-  scene.add(new THREE.HemisphereLight('#ffffff', '#c9d3df', 2.2));
-  const sun = new THREE.DirectionalLight('#ffffff', 1.4);
+  scene.add(new THREE.HemisphereLight('#ffffff', '#9fb0c4', 1.6));
+  const sun = new THREE.DirectionalLight('#ffffff', 2.2);
   sun.position.set(-20, 40, 30);
   scene.add(sun);
 
@@ -114,7 +114,7 @@ export function mountLandscape(host: HTMLElement, tip: HTMLElement, points: Flow
   (['solid', 'proj'] as const).forEach((g) => {
     const pts = groups[g];
     if (!pts.length) return;
-    const mat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05, transparent: g === 'proj', opacity: g === 'proj' ? 0.38 : 1 });
+    const mat = new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.05, transparent: g === 'proj', opacity: g === 'proj' ? 0.55 : 1 });
     const mesh = new THREE.InstancedMesh(geo, mat, pts.length);
     pts.forEach((p, i) => {
       const h = Math.max(Math.abs(p.net) * H_SCALE, 0.04);
@@ -126,6 +126,17 @@ export function mountLandscape(host: HTMLElement, tip: HTMLElement, points: Flow
     });
     scene.add(mesh);
     meshes.push({ mesh, pts });
+    // crisp outline on every bar so neighbours stay distinct when zoomed out
+    const edges = new THREE.EdgesGeometry(geo);
+    const pos: number[] = [];
+    const ea = edges.attributes.position as THREE.BufferAttribute;
+    const m4 = new THREE.Matrix4(); const v = new THREE.Vector3();
+    pts.forEach((_, i) => {
+      mesh.getMatrixAt(i, m4);
+      for (let k = 0; k < ea.count; k++) { v.fromBufferAttribute(ea, k).applyMatrix4(m4); pos.push(v.x, v.y, v.z); }
+    });
+    const eg = new THREE.BufferGeometry(); eg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    scene.add(new THREE.LineSegments(eg, new THREE.LineBasicMaterial({ color: g === 'proj' ? '#7f93ab' : '#1c2430', transparent: true, opacity: g === 'proj' ? 0.35 : 0.45 })));
   });
 
   // ---- camera + controls
