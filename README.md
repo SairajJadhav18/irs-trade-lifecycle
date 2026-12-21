@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/SairajJadhav18/irs-trade-lifecycle/actions/workflows/ci.yml/badge.svg)](https://github.com/SairajJadhav18/irs-trade-lifecycle/actions/workflows/ci.yml)
 
-**Live demo:** _Netlify link coming soon_ (screenshots below). Short on time? Press **▶ 60s tour** in the demo, or open the link with `?tour` added, for a 60-second guided walk through every feature. New to swaps? Open **Learn the story** (`#/learn`) for a 10-minute lesson that explains the whole project from scratch.
+**Live demo:** _Netlify link coming soon_ (screenshots below). Short on time? Press **▶ 60s tour** in the demo, or open the link with `?tour` added, for a 60-second guided walk through every feature. New to swaps? Open **Learn the story** (`#/learn`) for a 10-minute lesson that explains the whole project from scratch, simple enough for a student, with a switch to a detailed professional version.
 
 A business-analysis portfolio project that follows a fixed-for-floating interest rate swap (IRS) from **execution → booking → confirmation → rate resets → settlement → maturity**, including breaks, cancellations, failed payments and early termination.
 
@@ -25,13 +25,13 @@ It pairs the documents a business analyst writes with a working PostgreSQL model
 | **Sample data**: 12 trades in every status, 2021–2026 history with ~70 settlements and 200 audit events | [db/seed.sql](db/seed.sql) |
 | **11 business queries**: blotter, confirmation ageing (T+1), audit trail, settlement ladder, exposure by tenor, settlement exceptions, maturities, cash-flow schedule, realised coupon cash, STP rate, data-quality rules | [db/queries.sql](db/queries.sql) |
 | **UAT package**: plan (scope, approach, roles, entry/exit criteria, severity scale, sign-off), 20 scenarios traced to user stories, **two execution cycles** (cycle 1: 15/20 passed, 5 defects; cycle 2 after fixes: 20/20) and a defect log with root causes, fixes and retests | [docs/UAT-plan.md](docs/UAT-plan.md), [docs/UAT-scenarios-and-results.md](docs/UAT-scenarios-and-results.md), [docs/UAT-defect-log.md](docs/UAT-defect-log.md) |
-| **63 automated tests**: 20 unit tests on the database, the 20 UAT scenarios kept as a regression suite, 11 tests for the risk heatmap, UAT dashboard and tour, and 12 that check every fact on the Learn the story page against the BRD, schema, seed and UAT results | [tests/](tests/), [uat/](uat/) |
+| **67 automated tests**: 20 unit tests on the database, the 20 UAT scenarios kept as a regression suite, 11 tests for the risk heatmap, UAT dashboard and tour, and 16 for the Learn the story page: every fact checked against the BRD, schema, seed and UAT results, and the student version checked for short sentences and no jargon codes | [tests/](tests/), [uat/](uat/) |
 | **Web demo** (TypeScript + Vite; PostgreSQL runs in the browser via PGlite/WebAssembly) | [web/](web/) |
 | **3D cash-flow landscape** (three.js): every monthly net payment of every swap, receive vs pay, settled vs projected, with today's date marked; hover for details, click a bar to open the trade; data table alternative | [web/src/landscape.ts](web/src/landscape.ts) |
 | **Overview motion**: typewriter headline, key metrics that count up as they scroll into view (table and function counts read live from the database, UAT result from the cycle 2 run), and a fade-in on page changes; all of it turns off under the system's reduce-motion setting | [web/src/motion.ts](web/src/motion.ts) |
 | **Risk heatmap**: net PV01 of the open book by currency and remaining tenor, computed live from the database; buckets over a 25,000-per-bp limit pulse, click one to drill down to its trades | [web/src/risk.ts](web/src/risk.ts), [web/src/heatmap.ts](web/src/heatmap.ts) |
 | **UAT dashboard**: pass/fail rings that fill in, and a before/after slider comparing cycle 1 (15/20) with cycle 2 (20/20) scenario by scenario, read from `uat/results` and the defect log | [web/src/uatdash.ts](web/src/uatdash.ts) |
-| **Learn the story**: the project told as a lesson for a beginner, in six chapters: what a swap is (with IRS-0004's real quarterly payments from the database, animated, plus a SOFR slider), who is involved, each lifecycle step linked to its demo action, requirement, database control and audit entry, how one problem becomes requirements and tests, the UAT result 15/20 to 20/20, and what it shows about a BA. Glossary definitions on hover or focus, a checkpoint question per chapter, a progress bar and chapter navigation; scroll animations turn off under reduce-motion | [web/src/story.ts](web/src/story.ts) |
+| **Learn the story**: the project told as a lesson for a beginner, with a **Student / Professional** switch (Student uses everyday analogies and short sentences; Professional adds requirement IDs, database controls and audit entries). Each chapter opens with a one-line "in plain words" summary. Six chapters: what a swap is (with IRS-0004's real quarterly payments from the database, animated, plus a SOFR slider), who is involved, each lifecycle step linked to its demo action, requirement, database control and audit entry, how one problem becomes requirements and tests, the UAT result 15/20 to 20/20, and what it shows about a BA. Glossary definitions on hover or focus, a checkpoint question per chapter, a progress bar and chapter navigation; scroll animations turn off under reduce-motion | [web/src/story.ts](web/src/story.ts) |
 | **Recruiter tour**: a 60-second auto-play that visits and spotlights each feature with a caption; play/pause, skip and exit (Space, → and Esc work too) | [web/src/tour.ts](web/src/tour.ts) |
 | **Light and dark theme**: glass-style UI, follows the system setting until you choose, remembers the choice, cross-fades when switching, subtle parallax on the overview banner; every animation respects the reduce-motion setting | [web/src/theme.ts](web/src/theme.ts) |
 | **Guide pop-up**: after each action it explains in business terms what happened and what to do next; when the database refuses something it explains the control (e.g. segregation of duties) | [web/src/guide.ts](web/src/guide.ts) |
@@ -76,13 +76,14 @@ Every status change goes through `apply_lifecycle_event()`, which checks the eve
 
 ## Screenshots
 
-**Learn the story**: the whole project explained as a lesson.
+**Learn the story**: the whole project explained as a lesson, in Student mode by default.
 
 ![Learn the story: IRS-0004's quarterly payments animated, fixed vs floating, with the net amount](screenshots/20-learn-story.png)
 
 | | |
 |---|---|
-| ![Lifecycle step](screenshots/21-learn-lifecycle.png) Each lifecycle step with its demo link, requirement, database control and audit entry | ![Checkpoint](screenshots/22-learn-checkpoint.png) Glossary on hover, the netting explained, and a chapter checkpoint |
+| ![Lifecycle step](screenshots/21-learn-lifecycle.png) A lifecycle step in Student mode, with a "Try it" link to the demo | ![Checkpoint](screenshots/22-learn-checkpoint.png) Glossary on hover, the netting explained, and a chapter checkpoint |
+| ![Professional](screenshots/23-learn-professional.png) Professional mode: the same step with its requirement, database control and audit entry | |
 
 ![3D cash-flow landscape](screenshots/13-3d-landscape.png)
 
@@ -106,7 +107,7 @@ Every status change goes through `apply_lifecycle_event()`, which checks the eve
 
 ```bash
 npm install
-npm test          # 63 tests against an in-memory PostgreSQL (PGlite)
+npm test          # 67 tests against an in-memory PostgreSQL (PGlite)
 npm run uat -- 3  # execute the UAT scenarios as a new cycle; writes uat/results/cycle-3.json
 npm run dev       # demo at http://localhost:5173
 ```

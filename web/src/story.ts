@@ -105,40 +105,40 @@ export function quarterNet(notional: number, fixedPct: number, floatPct: number,
 
 // ------------------------------------------------------------------ lifecycle steps
 export interface LifecycleStep {
-  id: string; title: string; who: string; status: string; plain: string; analogy: string;
+  id: string; title: string; who: string; status: string; simple: string; plain: string; analogy: string;
   tryHash: string; tryLabel: string; requirement: string; control: string; audit: string;
 }
 
 export const STEPS: LifecycleStep[] = [
-  { id: 'execute', title: 'Execution', who: 'Trader', status: 'EXECUTED',
+  { id: 'execute', simple: 'The salesperson (the trader) and the client shake hands on a deal. The trader types it into the system once.', title: 'Execution', who: 'Trader', status: 'EXECUTED',
     plain: 'The trader agrees the terms with the client: amount, rates, dates. The trade is captured once, with a UTI for regulators and a full cash-flow schedule.',
     analogy: 'Like a waiter writing down the order: if it is wrong here, every later step is wrong too.',
     tryHash: '#/new', tryLabel: 'Capture a trade', requirement: 'FR-01, FR-02, FR-03', control: 'book_irs_trade()', audit: 'EXECUTION' },
-  { id: 'validate', title: 'Booking checks', who: 'Trader (system checks)', status: 'refused',
+  { id: 'validate', simple: 'Before saving, the computer checks: is there a signed contract? Do we know where to send money? Does the rate look sensible? If not, it says no.', title: 'Booking checks', who: 'Trader (system checks)', status: 'refused',
     plain: 'Before anything is saved the system checks the legal contract (ISDA), where to pay (SSI), that the rate is within tolerance and that the index exists. A failed check saves nothing.',
     analogy: 'Like a shop refusing a card with no signature: better to stop at the till than chase the money later.',
     tryHash: '#/new', tryLabel: 'Book with BLUEHERON (no ISDA)', requirement: 'FR-04, FR-05, FR-06', control: 'book_irs_trade() validations', audit: 'nothing written: the booking is rolled back' },
-  { id: 'book', title: 'Booking', who: 'Middle Office', status: 'BOOKED',
+  { id: 'book', simple: "A second person, from Middle Office, checks the trader's work and approves it. The trader cannot approve their own deal.", title: 'Booking', who: 'Middle Office', status: 'BOOKED',
     plain: 'Middle Office reviews the executed trade and books it. Only Middle Office may do this; the database refuses anyone else.',
     analogy: 'The kitchen checks the order ticket before cooking. The waiter cannot skip that step.',
     tryHash: '#/trade/IRS-0008', tryLabel: 'Book IRS-0008', requirement: 'FR-07', control: 'apply_lifecycle_event() + allowed_transition', audit: 'BOOK' },
-  { id: 'confirm', title: 'Confirmation', who: 'Middle Office and the counterparty', status: 'CONFIRMED',
+  { id: 'confirm', simple: 'The bank sends the client a summary of the deal. The client replies "yes, that is right". Now both sides agree in writing.', title: 'Confirmation', who: 'Middle Office and the counterparty', status: 'CONFIRMED',
     plain: 'The terms go to the client as an FpML confirmation. When they agree, the trade is confirmed. Anything still unconfirmed after T+1 is flagged on the ageing report.',
     analogy: 'Both sides sign the same copy of the contract, so nobody can later say "that is not what we agreed".',
     tryHash: '#/trade/IRS-0012', tryLabel: 'Send IRS-0012\'s confirmation', requirement: 'FR-08, FR-09', control: 'apply_lifecycle_event() + ageing query Q2', audit: 'SEND_CONFIRMATION, CONFIRMATION_MATCHED' },
-  { id: 'break', title: 'Fixing a break', who: 'Middle Office', status: 'DISPUTED',
+  { id: 'break', simple: 'Uh oh: the client says the rate was 3.125%, but the bank typed 3.150%. Middle Office fixes the typo, keeps a record, and sends the summary again.', title: 'Fixing a break', who: 'Middle Office', status: 'DISPUTED',
     plain: 'IRS-0007: the client says 3.125%, we booked 3.150%. Middle Office checks what was agreed, amends the rate (the trade version goes up and the schedule is rebuilt), re-sends and records the match.',
     analogy: 'Spotting a typo in a contract before anyone signs, and keeping a record of the correction.',
     tryHash: '#/trade/IRS-0007', tryLabel: 'Resolve IRS-0007', requirement: 'FR-15', control: 'amend_fixed_rate()', audit: 'CONFIRMATION_DISPUTED, AMEND' },
-  { id: 'live', title: 'Going live and rate resets', who: 'End-of-day batch', status: 'LIVE',
+  { id: 'live', simple: 'On the start date the deal switches on. Every few months the computer looks up the new market rate to work out the next payment.', title: 'Going live and rate resets', who: 'End-of-day batch', status: 'LIVE',
     plain: 'On the effective date the overnight batch makes the swap LIVE. Each period it fixes the floating rate from the benchmark and calculates the coupon.',
     analogy: 'A gym membership that starts on the 1st, with a price that is re-read from a public board every quarter.',
     tryHash: '#/trade/IRS-0010', tryLabel: 'Run end of day: IRS-0010 goes LIVE', requirement: 'FR-10, FR-11', control: 'run_end_of_day(), generate_schedule()', audit: 'ACTIVATE, RATE_RESET' },
-  { id: 'settle', title: 'Settlement and repair', who: 'Operations', status: 'SETTLED',
+  { id: 'settle', simple: "On each payment day only the difference is paid. Once, a payment bounced because the client's bank details were out of date, so Operations fixed it.", title: 'Settlement and repair', who: 'Operations', status: 'SETTLED',
     plain: 'On each payment date the two legs are netted into one payment to the client\'s SSI. IRS-0003\'s November payment failed because the client\'s SSI had expired; Operations re-instructs it.',
     analogy: 'Paying a friend back by bank transfer: if they closed that account, the money bounces and someone must fix it.',
     tryHash: '#/trade/IRS-0003', tryLabel: 'Repair IRS-0003', requirement: 'FR-11, FR-13', control: 'reinstruct_settlement()', audit: 'SETTLEMENT, SETTLEMENT_REPAIR' },
-  { id: 'end', title: 'Maturity', who: 'End-of-day batch', status: 'MATURED',
+  { id: 'end', simple: 'After the last payment the deal is finished. Every step is kept in a diary (the audit trail) that nobody can rub out.', title: 'Maturity', who: 'End-of-day batch', status: 'MATURED',
     plain: 'After the final payment the swap matures and can never change again. Every step above is in an audit trail that nobody, not even an administrator, can edit.',
     analogy: 'The loan is paid off and the statement history is locked.',
     tryHash: '#/trade/IRS-0011', tryLabel: 'Run end of day twice: IRS-0011 matures', requirement: 'FR-11, FR-12', control: 'run_end_of_day() + audit_append_only trigger', audit: 'MATURITY' },
@@ -146,30 +146,30 @@ export const STEPS: LifecycleStep[] = [
 
 // ------------------------------------------------------------------ checkpoints
 export interface Quiz { q: string; options: { text: string; correct?: boolean }[]; why: string }
-export interface Chapter { id: string; title: string; nav: string; kicker: string; quiz: Quiz }
+export interface Chapter { id: string; title: string; nav: string; kicker: string; plain: string; quiz: Quiz }
 
 export const CHAPTERS: Chapter[] = [
-  { id: 'problem', nav: 'The swap', kicker: 'Chapter 1', title: 'What is an interest rate swap?',
+  { id: 'problem', plain: 'Two companies agree to trade interest payments: one pays the same amount every time, the other pays an amount that goes up and down.', nav: 'The swap', kicker: 'Chapter 1', title: 'What is an interest rate swap?',
     quiz: { q: 'On IRS-0004, does the USD 25 million change hands?',
       options: [{ text: 'Yes, at the start' }, { text: 'Yes, at maturity' }, { text: 'No, only the interest payments do', correct: true }],
       why: 'The notional is only the number the interest is calculated on. Only the (netted) interest is ever paid.' } },
-  { id: 'people', nav: 'The people', kicker: 'Chapter 2', title: 'Who is involved?',
+  { id: 'people', plain: 'Different people do different jobs, and nobody is allowed to do every job alone.', nav: 'The people', kicker: 'Chapter 2', title: 'Who is involved?',
     quiz: { q: 'A trader tries to book their own trade. What happens?',
       options: [{ text: 'It works: they know the trade best' }, { text: 'The database refuses: booking belongs to Middle Office', correct: true }, { text: 'It works, but a warning is shown' }],
       why: 'Separation of duties: the person who agreed the trade is not the person who checks it. The rule is enforced in the database, so no screen can skip it.' } },
-  { id: 'lifecycle', nav: 'The lifecycle', kicker: 'Chapter 3', title: 'The life of one trade',
+  { id: 'lifecycle', plain: 'A swap goes through 8 steps, a bit like a parcel you can track from "ordered" to "delivered".', nav: 'The lifecycle', kicker: 'Chapter 3', title: 'The life of one trade',
     quiz: { q: 'The client says 3.125%; we booked 3.150%. What is this called?',
       options: [{ text: 'A failed settlement' }, { text: 'A confirmation break', correct: true }, { text: 'A rate reset' }],
       why: 'A break is a disagreement on a confirmed term. It must be investigated, the trade amended, and the confirmation sent again, all with a record.' } },
-  { id: 'analysis', nav: 'Requirements', kicker: 'Chapter 4', title: 'Turning problems into requirements',
-    quiz: { q: 'Where does "only Middle Office can book" live in this project?',
-      options: [{ text: 'Only in the BRD' }, { text: 'In the web page\'s JavaScript' }, { text: 'In the BRD, and as a rule in the database that every screen goes through', correct: true }],
+  { id: 'analysis', plain: 'A business analyst turns "what keeps going wrong" into clear rules that can be built and then checked.', nav: 'Requirements', kicker: 'Chapter 4', title: 'Turning problems into requirements',
+    quiz: { q: 'Where does the rule "only Middle Office can approve a trade" live?',
+      options: [{ text: 'Only in a written document' }, { text: 'Only on the web page' }, { text: 'Written down in the requirements, and built into the database so nobody can skip it', correct: true }],
       why: 'FR-07 is written in the FRD and enforced by apply_lifecycle_event() with the allowed_transition table. The traceability matrix links the two.' } },
-  { id: 'testing', nav: 'Testing', kicker: 'Chapter 5', title: 'Proving it works',
-    quiz: { q: 'Why was DEF-04 the only High severity defect?',
+  { id: 'testing', plain: 'Real users tried 20 situations. The first time 15 worked; after fixing the problems, all 20 worked.', nav: 'Testing', kicker: 'Chapter 5', title: 'Proving it works',
+    quiz: { q: 'Why was DEF-04 the most serious problem found?',
       options: [{ text: 'A payment could be sent to an account that was no longer valid', correct: true }, { text: 'An error message was too technical' }, { text: 'A screen loaded slowly' }],
       why: 'DEF-04: a payment used the SSI found when it was built, not the SSI in force on the value date. Money going to the wrong account is a real loss, so it was fixed first.' } },
-  { id: 'proves', nav: 'Why it matters', kicker: 'Chapter 6', title: 'What this shows about a BA',
+  { id: 'proves', plain: 'A good business analyst makes sure what the business wants, what gets built and what gets tested all match.', nav: 'Why it matters', kicker: 'Chapter 6', title: 'What this shows about a BA',
     quiz: { q: 'What is the single best one-line summary of this project?',
       options: [{ text: 'A trading app' }, { text: 'Requirements a business can sign off, traced to working rules and tested evidence', correct: true }, { text: 'A pricing model for swaps' }],
       why: 'Pricing and valuation are explicitly out of scope. The project is about the analysis: clear requirements, controlled processes, and proof they work.' } },
@@ -192,8 +192,16 @@ function quizHtml(c: Chapter, i: number) {
 }
 
 function chapterHead(c: Chapter) {
-  return `<header class="ch-head"><span class="ch-kicker">${c.kicker}</span><h2>${escHtml(c.title)}</h2></header>`;
+  return `<header class="ch-head"><span class="ch-kicker">${c.kicker}</span><h2>${escHtml(c.title)}</h2>
+    <p class="plain-words"><span>In plain words</span>${escHtml(c.plain)}</p></header>`;
 }
+
+/** Two versions of the same passage: the toggle shows the student (simple) or professional (detailed) one. */
+export const lv = (student: string, pro: string, cls = '') =>
+  `<div class="lv-s ${cls}">${student}</div><div class="lv-p ${cls}">${pro}</div>`;
+
+export type Level = 'student' | 'pro';
+const LEVEL_KEY = 'irs-story-level';
 
 function swapChart(qs: Quarter[]) {
   if (!qs.length) return '<p class="note">No known payments for IRS-0004 in the current data. Use <i>Reset demo data</i> to restore the sample book.</p>';
@@ -224,19 +232,24 @@ export function storyHtml(ctx: StoryCtx): string {
   const one = quarterNet(EXAMPLE.notional, EXAMPLE.fixedPct, 4.3);
 
   return `
-  <div class="story" id="story">
+  <div class="story" id="story" data-level="student">
     <div class="story-progress" aria-hidden="true"><i></i></div>
 
     <section class="story-hero hero">
       <p class="eyebrow">Learn the story · a 10-minute lesson</p>
       <h1>How one swap travels from a handshake to its last payment</h1>
-      <p>This page explains the whole project as if you had never heard of a derivative. Read it top to bottom: six short chapters,
-         each ending with a one-question checkpoint. Underlined words show a definition when you point at them or tab to them.</p>
+      ${lv(`<p>No finance knowledge needed. This page explains the project in everyday words, like a lesson at school. Read it top to bottom:
+         six short chapters, each with a quick question at the end. Underlined words show what they mean when you point at them.</p>`,
+       `<p>This page explains the whole project as if you had never heard of a derivative. Read it top to bottom: six short chapters,
+         each ending with a one-question checkpoint. Underlined words show a definition when you point at them or tab to them.</p>`)}
       <p class="story-meta">Personal portfolio project by Sairaj Jadhav, December 2026. Harbourfront Markets and every client, rate and account are fictional.</p>
     </section>
 
     <nav class="story-nav" aria-label="Chapters">
       ${CHAPTERS.map((c, i) => `<a href="#/learn" data-go="${c.id}" class="sn-item"><span class="sn-dot">${i + 1}</span><span class="sn-label">${escHtml(c.nav)}</span></a>`).join('')}
+      <span class="sn-level" role="group" aria-label="Explanation level">
+        <button type="button" class="lvl-btn" data-level="student" aria-pressed="true">🎒 Student</button><button type="button" class="lvl-btn" data-level="pro" aria-pressed="false">💼 Professional</button>
+      </span>
       <span class="sn-score" aria-live="polite">Checkpoints <b>0</b>/${CHAPTERS.length}</span>
     </nav>
 
@@ -245,13 +258,21 @@ export function storyHtml(ctx: StoryCtx): string {
       ${chapterHead(c1)}
       <div class="ch-grid">
         <div class="reveal">
+          ${lv(`<p class="big">Imagine you borrow money to buy a car. The interest on your loan changes every few months: some months it is high,
+            some months it is low, so you never know what you will pay. A friend offers a deal: <i>"Pay me the same amount every time, and I will
+            pay your changing interest for you."</i> Now your cost never changes. That deal is called a ${term('swap')}.</p>
+          <p>In this project a company called <b>${EXAMPLE.counterparty}</b> does exactly that with a bank called Harbourfront. (Both are made up.)
+            Atlas pays the bank the same rate every time: <b>${EXAMPLE.fixedPct.toFixed(2)}%</b> a year. That is the ${term('fixed', 'fixed rate')}.
+            The bank pays Atlas a rate that moves with the market, called ${term('SOFR')}. That is the ${term('floating', 'floating rate')}.</p>
+          <p>The interest is worked out on <b>${EXAMPLE.currency} 25 million</b>, but that 25 million never actually changes hands.
+            It is only used to do the maths. People call it the ${term('notional')}. The deal is trade <a href="#/trade/${EXAMPLE.ref}">${EXAMPLE.ref}</a>.</p>`, `
           <p class="big">Imagine two people with loans. One has a <b>variable</b> rate and is scared rates will rise. The other would happily take the risk. They agree:
             <i>"I will pay you a fixed amount every quarter, you pay me whatever the variable rate turns out to be."</i> Neither hands over the loan itself.
             That agreement is an interest rate ${term('swap')}.</p>
           <p>In this project, <b>${EXAMPLE.counterparty}</b> (a fictional freight company) has a floating-rate loan. On trade
             <a href="#/trade/${EXAMPLE.ref}">${EXAMPLE.ref}</a> it pays Harbourfront a ${term('fixed', 'fixed rate')} of <b>${EXAMPLE.fixedPct.toFixed(2)}%</b>
             and receives a ${term('floating', 'floating rate')} (${term('SOFR')}) on a ${term('notional')} of <b>${EXAMPLE.currency} 25 million</b>, from
-            ${EXAMPLE.effective} to ${EXAMPLE.maturity}. Whatever SOFR does, its loan now costs a known 3.65%.</p>
+            ${EXAMPLE.effective} to ${EXAMPLE.maturity}. Whatever SOFR does, its loan now costs a known 3.65%.</p>`)}
         </div>
         <div class="card reveal play-card">
           <div class="pc-head"><b>Watch the payments, quarter by quarter</b>
@@ -262,18 +283,33 @@ export function storyHtml(ctx: StoryCtx): string {
           <p class="pc-caption" id="swapCaption" aria-live="polite">${first ? `Press play. ${qs.length} quarterly payments of IRS-0004 are already known in the database.` : ''}</p>
         </div>
       </div>
-      ${first ? `<div class="reveal callout">
+      ${first ? `<div class="reveal callout">${lv(`
+        <b>What the chart shows.</b> Green is what Atlas pays (always about the same). Orange is what the bank pays (it changes).
+        At the start the market rate was ${first.floatPct.toFixed(2)}%, more than 3.65%, so the bank owed more. They do not both send money:
+        only the difference is paid, ${ctx.money(-first.net, 0)} from the bank to Atlas. This is called ${term('netting')}.
+        Later the market rate dropped to ${last.floatPct.toFixed(2)}%, so the difference shrank to just ${ctx.money(Math.abs(last.net), 0)}.
+        Either way, Atlas always knew its cost.`, `
         <b>What the chart teaches.</b> In ${first.date.slice(0, 7)} SOFR was ${first.floatPct.toFixed(2)}%, above the fixed 3.65%, so Harbourfront paid Atlas the difference:
         ${ctx.money(-first.net, 0)}. By ${last.date.slice(0, 7)} SOFR was ${last.floatPct.toFixed(2)}% and the gap had shrunk to ${ctx.money(Math.abs(last.net), 0)}.
         On each date only that difference moves, in one payment: this is ${term('netting')} (the small number above each pair).
-        Across these ${qs.length} quarters ${totalNet < 0 ? 'Harbourfront paid' : 'Atlas paid'} a net ${ctx.money(Math.abs(totalNet), 0)}, and Atlas's loan cost stayed fixed.
+        Across these ${qs.length} quarters ${totalNet < 0 ? 'Harbourfront paid' : 'Atlas paid'} a net ${ctx.money(Math.abs(totalNet), 0)}, and Atlas's loan cost stayed fixed.`)}
       </div>` : ''}
       <div class="card reveal try-it">
         <b>Try it yourself.</b> Move SOFR and see who pays whom for one quarter (simplified to a quarter of a year).
         <label class="slider-row">SOFR <input type="range" id="sofr" min="0" max="8" step="0.05" value="4.3" aria-describedby="sofrOut"> <output id="sofrVal">4.30%</output></label>
         <p id="sofrOut" aria-live="polite">Fixed leg ${ctx.money(one.fixed, 0)}, floating leg ${ctx.money(one.float, 0)}. Harbourfront pays Atlas ${ctx.money(one.net, 0)}.</p>
       </div>
-      <div class="reveal">
+      <div class="reveal">${lv(`
+        <h3>So what is the problem?</h3>
+        <p>A swap lasts for years and many people work on it. The bank in this story keeps track using spreadsheets, and things go wrong:</p>
+        <ol class="problems">
+          <li><b>P1</b> Anyone can change a trade, and nobody can prove who did it.</li>
+          <li><b>P2</b> Deals that the client has not agreed to yet are spotted too late.</li>
+          <li><b>P3</b> When the bank and the client disagree (3.150% or 3.125%?), the argument gets lost in emails.</li>
+          <li><b>P4</b> Payments bounce because the client's bank details are out of date.</li>
+          <li><b>P5</b> Nobody can see all the upcoming payments in one place.</li>
+        </ol>
+        <p>This project fixes all five.</p>`, `
         <h3>So what is the business problem?</h3>
         <p>A swap is an ${term('OTC')} contract that lives for years, and different teams touch it at each stage. The fictional bank in this case still
           tracked parts of that in spreadsheets, so the BRD lists five problems:</p>
@@ -283,7 +319,7 @@ export function storyHtml(ctx: StoryCtx): string {
           <li><b>P3</b> Rate disagreements (3.150% vs 3.125%) are emailed around with no record.</li>
           <li><b>P4</b> Payments fail because the client's ${term('SSI')} expired.</li>
           <li><b>P5</b> No single view of upcoming payments, maturities and exposures.</li>
-        </ol>
+        </ol>`)}
       </div>
       ${quizHtml(c1, 0)}
     </section>
@@ -291,8 +327,10 @@ export function storyHtml(ctx: StoryCtx): string {
     <!-- 2 ------------------------------------------------------------------------------------------- -->
     <section class="chapter" id="ch-${c2.id}" data-ch="1">
       ${chapterHead(c2)}
-      <p class="reveal big">Think of a restaurant. The waiter takes the order, the kitchen checks and cooks it, the cashier takes the money, and the manager
-        watches the whole room. A swap desk works the same way, and the demo lets you play every role with the <i>Acting as</i> menu at the top.</p>
+      <div class="reveal">${lv(`<p class="big">Think of a restaurant. The waiter takes your order. The kitchen checks it and cooks it. The cashier takes the money.
+        The manager keeps an eye on everything. A bank works the same way. In the demo you can pretend to be each person: use the <i>Acting as</i> menu at the top.</p>`,
+        `<p class="big">Think of a restaurant. The waiter takes the order, the kitchen checks and cooks it, the cashier takes the money, and the manager
+        watches the whole room. A swap desk works the same way, and the demo lets you play every role with the <i>Acting as</i> menu at the top.</p>`)}</div>
       <div class="roles">
         <div class="role card reveal"><div class="ri">🧑‍💼</div><b>Trader</b><small>A. Lee, M. Singh</small><p>Agrees the deal with the client and captures it. The waiter.</p></div>
         <div class="role card reveal"><div class="ri">🔎</div><b>Middle Office</b><small>J. Chen</small><p>Checks and books the trade, sends the ${term('confirmation')}, fixes ${term('break', 'breaks')}. The kitchen.</p></div>
@@ -301,41 +339,55 @@ export function storyHtml(ctx: StoryCtx): string {
         <div class="role card reveal"><div class="ri">🌙</div><b>End-of-day batch</b><small>System</small><p>Runs overnight: starts trades, fixes rates, builds payments, matures trades. The night shift.</p></div>
         <div class="role card reveal"><div class="ri">🏢</div><b>Counterparty</b><small>e.g. Atlas Freight, Granite Life</small><p>The client on the other side, who must agree every term. The customer.</p></div>
       </div>
-      <p class="reveal note">Every role is a user in the database, and every lifecycle event is owned by exactly one role (business rule BRL-03).</p>
+      <div class="reveal">${lv(`<p class="note">Why so many people? So that one person's mistake (or trick) gets caught by someone else. Banks call this "separation of duties".</p>`,
+        `<p class="note">Every role is a user in the database, and every lifecycle event is owned by exactly one role (business rule BRL-03): separation of duties.</p>`)}</div>
       ${quizHtml(c2, 1)}
     </section>
 
     <!-- 3 ------------------------------------------------------------------------------------------- -->
     <section class="chapter" id="ch-${c3.id}" data-ch="2">
       ${chapterHead(c3)}
-      <p class="reveal big">Here is every stage a swap goes through. Pick a step to see it in plain words, then open the live demo and do it yourself.
-        Each step also shows the requirement it comes from, the rule in the database that enforces it, and the entry it leaves in the ${term('audit', 'audit trail')}.</p>
+      <div class="reveal">${lv(`<p class="big">When you order something online you can track it: ordered, packed, shipped, delivered. A swap has steps too.
+        Click each step to read what happens. Then press <i>Try it</i> to do that step yourself in the demo.</p>`,
+        `<p class="big">Here is every stage a swap goes through. Pick a step to see it in plain words, then open the live demo and do it yourself.
+        Each step also shows the requirement it comes from, the rule in the database that enforces it, and the entry it leaves in the ${term('audit', 'audit trail')}.</p>`)}</div>
       <div class="lc reveal">
         <ol class="lc-track" role="tablist" aria-label="Lifecycle steps">
           ${STEPS.map((s, i) => `<li role="presentation"><button type="button" role="tab" class="lc-step${i === 0 ? ' on' : ''}" id="tab-${s.id}" aria-controls="panel-lc" aria-selected="${i === 0}" data-step="${i}"><span class="lc-n">${i + 1}</span><span>${escHtml(s.title)}</span></button></li>`).join('')}
         </ol>
         <div class="lc-panel card" id="panel-lc" role="tabpanel" aria-labelledby="tab-${STEPS[0].id}" aria-live="polite">${stepPanel(STEPS[0])}</div>
       </div>
-      <p class="reveal note">Statuses a trade can be in: EXECUTED, BOOKED, PENDING_CONFIRMATION, DISPUTED, CONFIRMED, LIVE, then MATURED, TERMINATED or CANCELLED.
-        The ${FACTS.trades} sample trades cover all nine. The overnight step is the ${term('EOD', 'end-of-day')} batch: click <i>Run end of day</i> in the top bar.</p>
+      <div class="reveal">${lv(`<p class="note">The demo has ${FACTS.trades} practice trades, each stopped at a different step. To move time forward one day, click <i>Run end of day</i> at the top.</p>`,
+        `<p class="note">Statuses a trade can be in: EXECUTED, BOOKED, PENDING_CONFIRMATION, DISPUTED, CONFIRMED, LIVE, then MATURED, TERMINATED or CANCELLED.
+        The ${FACTS.trades} sample trades cover all nine. The overnight step is the ${term('EOD', 'end-of-day')} batch: click <i>Run end of day</i> in the top bar.</p>`)}</div>
       ${quizHtml(c3, 2)}
     </section>
 
     <!-- 4 ------------------------------------------------------------------------------------------- -->
     <section class="chapter" id="ch-${c4.id}" data-ch="3">
       ${chapterHead(c4)}
-      <p class="reveal big">A business analyst's job is to turn "rate disagreements get lost in email" into something a developer can build and a tester can prove.
+      ${lv(`<p class="big">Think of a school. Problem: homework keeps going missing. A good rule: every piece of homework gets a receipt when it is handed in.
+        A check: at the end of the week, the teacher counts the receipts. A business analyst (BA) does the same thing for a bank: find the problem,
+        write a clear rule, and make sure it can be checked. Here is one problem from start to finish:</p>
+      <ol class="thread" aria-label="From problem to test">
+        <li><span class="tk">The problem</span>When the bank and the client disagree on a rate, the argument gets lost in emails.</li>
+        <li><span class="tk">What the business needs</span>Every disagreement must be written down and fixed, with a history.</li>
+        <li><span class="tk">The rule for the computer</span>Save what the disagreement is about, and let Middle Office correct the rate.</li>
+        <li><span class="tk">The story, from the user's side</span>"As a Middle Office worker, I want to fix a wrong rate, so that both sides agree."</li>
+        <li><span class="tk">Building it</span>A small program inside the database makes the fix and keeps the old value.</li>
+        <li><span class="tk">Checking it</span>Test UAT-12 tried exactly this, and it passed. <a href="#/trade/IRS-0007">Try it yourself on IRS-0007</a>.</li>
+      </ol>`, `<p class="big">A business analyst's job is to turn "rate disagreements get lost in email" into something a developer can build and a tester can prove.
         Follow one problem all the way down:</p>
-      <ol class="thread reveal" aria-label="From problem to test">
+      <ol class="thread" aria-label="From problem to test">
         <li><span class="tk">Problem</span><b>P3</b> Breaks are emailed around with no record.</li>
         <li><span class="tk">Business requirement</span><b>BR-03</b> Every trade must be confirmed, and breaks recorded and resolved with a full history.</li>
         <li><span class="tk">Functional requirement</span><b>FR-08, FR-15</b> Record the break field and detail; allow the fixed rate to be amended on a disputed trade, with a new version and schedule.</li>
         <li><span class="tk">User story</span><b>US-05</b> As Middle Office, I want to resolve a confirmation break, with Given / When / Then acceptance criteria.</li>
         <li><span class="tk">Rule in the database</span><b>amend_fixed_rate()</b> plus the confirmation side effects in apply_lifecycle_event().</li>
         <li><span class="tk">Proof</span><b>UAT-12</b> "Resolve a fixed-rate break: amend, re-send, match": passed in both cycles. <a href="#/trade/IRS-0007">Do it on IRS-0007</a>.</li>
-      </ol>
+      </ol>`, 'reveal thread-wrap')}
       <div class="reveal">
-        <p>The same chain exists for every requirement. The documents behind it:</p>
+        ${lv('<p>The project does this for every problem. Here is how much was written down and built:</p>', '<p>The same chain exists for every requirement. The documents behind it:</p>')}
         <div class="facts">
           <a class="fact card" href="#/brd"><b>${FACTS.businessRequirements}</b><span>business requirements (${term('BRD')})</span></a>
           <a class="fact card" href="#/brd"><b>${FACTS.functionalRequirements}</b><span>functional requirements (${term('FRD')})</span></a>
@@ -344,9 +396,10 @@ export function storyHtml(ctx: StoryCtx): string {
           <a class="fact card" href="#/brd"><b>${FACTS.traceRows}</b><span>rows in the ${term('traceability', 'traceability matrix')}</span></a>
           <a class="fact card" href="#/model"><b>${FACTS.tables}</b><span>PostgreSQL tables, ${FACTS.functions} functions, ${FACTS.triggers} triggers</span></a>
         </div>
-        <p>Data matters as much as process: the BRD maps every field to ${term('FpML')}, the industry format for confirmations, and each trade gets a ${term('UTI')}.
+        ${lv(`<p>The computer also stops anyone from secretly changing a trade or rubbing out the diary of what happened. That fixes problem P1.
+          Want to see the diagrams? Look at the <a href="#/flows">process flows</a> and the <a href="#/model">data model</a>.</p>`, `<p>Data matters as much as process: the BRD maps every field to ${term('FpML')}, the industry format for confirmations, and each trade gets a ${term('UTI')}.
           Two database triggers stop anyone from changing a trade's status directly or editing the audit trail, which answers P1.
-          See the <a href="#/flows">process flows</a> and the <a href="#/model">data model</a>.</p>
+          See the <a href="#/flows">process flows</a> and the <a href="#/model">data model</a>.</p>`)}
       </div>
       ${quizHtml(c4, 3)}
     </section>
@@ -354,13 +407,24 @@ export function storyHtml(ctx: StoryCtx): string {
     <!-- 5 ------------------------------------------------------------------------------------------- -->
     <section class="chapter" id="ch-${c5.id}" data-ch="4">
       ${chapterHead(c5)}
-      <p class="reveal big">Requirements are only promises until someone tests them. ${term('UAT')} is a dress rehearsal: business users run ${FACTS.uatScenarios} realistic
-        scenarios, each traced to a user story, and decide whether the system is ready.</p>
+      <div class="reveal">${lv(`<p class="big">Before a school play there is a dress rehearsal, so mistakes happen in practice and not on the night. Software has the same thing.
+        It is called ${term('UAT')}: real users try ${FACTS.uatScenarios} everyday situations and say whether the system is ready.</p>`,
+        `<p class="big">Requirements are only promises until someone tests them. ${term('UAT')} is a dress rehearsal: business users run ${FACTS.uatScenarios} realistic
+        scenarios, each traced to a user story, and decide whether the system is ready.</p>`)}</div>
       <div class="uat-race card reveal" id="uatRace">
         <div class="ur-row"><span class="ur-label">Cycle 1</span><div class="ur-bar"><i class="pass" style="--w:${(100 * FACTS.cycle1Passed) / FACTS.uatScenarios}%"></i></div><b>${FACTS.cycle1Passed}/${FACTS.uatScenarios}</b></div>
         <div class="ur-row"><span class="ur-label">Cycle 2</span><div class="ur-bar"><i class="pass" style="--w:${(100 * FACTS.cycle2Passed) / FACTS.uatScenarios}%"></i></div><b>${FACTS.cycle2Passed}/${FACTS.uatScenarios}</b></div>
       </div>
-      <div class="reveal">
+      <div class="reveal">${lv(`
+        <p>In round 1, ${FACTS.cycle1Passed} of ${FACTS.uatScenarios} worked. The ${FACTS.uatScenarios - FACTS.cycle1Passed} that failed showed ${FACTS.defectsFixed} problems (called ${term('defect', 'defects')}):</p>
+        <ul class="defects">
+          <li>A trade dated on a Saturday was allowed, even though banks are closed.</li>
+          <li>Two error messages were confusing computer-speak instead of plain words.</li>
+          <li><b>The serious one:</b> a payment could go to an old bank account the client no longer used.</li>
+          <li>When a deal was ended early, the fee for ending it was forgotten.</li>
+        </ul>
+        <p>All ${FACTS.defectsFixed} were fixed. In round 2 every situation was tried again: <b>${FACTS.cycle2Passed} out of ${FACTS.uatScenarios} worked</b>.
+          One small idea (bank holidays) was left for later on purpose and written down. On top of that, ${ctx.automatedTests} automatic checks run by themselves every time the code changes.</p>`, `
         <p>Cycle 1 passed ${FACTS.cycle1Passed} of ${FACTS.uatScenarios}. Each failure became a logged ${term('defect')} with a severity and a root cause:</p>
         <ul class="defects">
           <li><b>DEF-01</b> A trade dated on a Saturday was accepted (UAT-07).</li>
@@ -371,7 +435,7 @@ export function storyHtml(ctx: StoryCtx): string {
         </ul>
         <p>All five were fixed in commit <code>${FACTS.fixCommit}</code>, then cycle 2 re-ran the full set: <b>${FACTS.cycle2Passed}/${FACTS.uatScenarios}</b>, no regressions.
           One observation (DEF-06, public holidays) was <b>deferred</b> on purpose and written down, because holiday calendars were out of scope.
-          On top of UAT, ${ctx.automatedTests} automated tests run on every change in continuous integration.</p>
+          On top of UAT, ${ctx.automatedTests} automated tests run on every change in continuous integration.</p>`)}
         <p><a class="btn small" href="#/uat-dashboard">Open the UAT dashboard</a> <a class="btn small" href="#/defects">Read the defect log</a></p>
       </div>
       ${quizHtml(c5, 4)}
@@ -380,7 +444,9 @@ export function storyHtml(ctx: StoryCtx): string {
     <!-- 6 ------------------------------------------------------------------------------------------- -->
     <section class="chapter" id="ch-${c6.id}" data-ch="5">
       ${chapterHead(c6)}
-      <p class="reveal big">If you only remember one thing: a good BA makes sure the business, the system and the tests all say the same thing, and can prove it.</p>
+      <div class="reveal">${lv(`<p class="big">If you remember one thing: a business analyst is a translator. They listen to the business, write down exactly what is needed,
+        check that it gets built, and prove that it works. This project shows each of those skills:</p>`,
+        `<p class="big">If you only remember one thing: a good BA makes sure the business, the system and the tests all say the same thing, and can prove it.</p>`)}</div>
       <div class="proves">
         <a class="card reveal" href="#/brd"><b>Understands the business</b><p>Explains swaps, roles and the lifecycle in plain words, and frames five real-world problems.</p></a>
         <a class="card reveal" href="#/brd"><b>Writes requirements people can sign off</b><p>BRD and FRD, user stories with Given / When / Then, business rules, non-functional needs and scope.</p></a>
@@ -403,9 +469,10 @@ export function storyHtml(ctx: StoryCtx): string {
 
 export function stepPanel(s: LifecycleStep): string {
   return `<div class="lp-head"><h3>${escHtml(s.title)}</h3><span class="pill">${escHtml(s.who)}</span>${s.status === 'refused' ? '<span class="pill bad">refused</span>' : `<span class="pill info">→ ${escHtml(s.status)}</span>`}</div>
-    <p>${escHtml(s.plain)}</p>
+    ${lv(`<p>${escHtml(s.simple)}</p>`, `<p>${escHtml(s.plain)}</p>`)}
     <p class="lp-analogy">${escHtml(s.analogy)}</p>
-    <dl class="lp-links">
+    <p class="lv-s lp-try"><a class="btn small" href="${s.tryHash}">Try it: ${escHtml(s.tryLabel)} →</a></p>
+    <dl class="lp-links lv-p">
       <div><dt>Try it</dt><dd><a href="${s.tryHash}">${escHtml(s.tryLabel)} →</a></dd></div>
       <div><dt>Requirement</dt><dd><a href="#/brd">${escHtml(s.requirement)}</a></dd></div>
       <div><dt>Database control</dt><dd><code>${escHtml(s.control)}</code></dd></div>
@@ -424,6 +491,19 @@ export function wireStory(root: HTMLElement, ctx: StoryCtx, onTour: () => void):
   const topbar = document.querySelector<HTMLElement>('.topbar');
   const setTop = () => story.style.setProperty('--topbar-h', `${topbar?.offsetHeight ?? 0}px`);
   setTop();
+
+  // Student / Professional level
+  const levelBtns = [...story.querySelectorAll<HTMLButtonElement>('.lvl-btn')];
+  const setLevel = (lvl: Level, save = true) => {
+    story.dataset.level = lvl;
+    levelBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.level === lvl)));
+    // Passages that were hidden never scrolled into view: show them straight away.
+    story.querySelectorAll<HTMLElement>(`.lv-${lvl === 'pro' ? 'p' : 's'}.reveal, .lv-${lvl === 'pro' ? 'p' : 's'} .reveal`).forEach((el) => el.classList.add('in'));
+    if (save) localStorage.setItem(LEVEL_KEY, lvl);
+  };
+  levelBtns.forEach((b) => b.addEventListener('click', () => { setLevel(b.dataset.level as Level); onScroll(); }));
+  if (localStorage.getItem(LEVEL_KEY) === 'pro') story.dataset.level = 'pro';
+  levelBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.level === story.dataset.level)));
 
   // Reveal on scroll
   const reveals = [...story.querySelectorAll<HTMLElement>('.reveal')];

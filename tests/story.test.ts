@@ -2,7 +2,7 @@ import { describe, it, expect, beforeAll } from 'vitest';
 import { PGlite } from '@electric-sql/pglite';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { FACTS, EXAMPLE, STEPS, CHAPTERS, GLOSSARY, term, pairFlows, quarterNet, storyHtml, type CashflowRow } from '../web/src/story';
+import { FACTS, EXAMPLE, STEPS, CHAPTERS, GLOSSARY, term, pairFlows, quarterNet, storyHtml, stepPanel, type CashflowRow } from '../web/src/story';
 
 const root = resolve(__dirname, '..');
 const read = (p: string) => readFileSync(resolve(root, p), 'utf8');
@@ -94,6 +94,41 @@ describe('Learn the story: chapters and checkpoints', () => {
     expect(term('SSI')).toContain('data-tip="Standing settlement instructions');
     expect(term('notional')).toContain('class="sr-only"');
     expect(() => term('nope')).toThrow();
+  });
+});
+
+describe('Learn the story: student and professional versions', () => {
+  const sample = [{ date: '2024-12-18', fixed: 230659.72, float: 321413.27, fixedPct: 3.65, floatPct: 5.0861, net: -90753.55 },
+    { date: '2026-12-18', fixed: 230659.72, float: 235184.45, fixedPct: 3.65, floatPct: 3.7216, net: -4524.73 }];
+  const html = storyHtml({ quarters: sample, automatedTests: 63, money: (v) => Number(v).toFixed(0) })
+    + STEPS.map(stepPanel).join('');
+  const student = [...html.matchAll(/<div class="lv-s[^"]*">([\s\S]*?)<\/div><div class="lv-p/g)].map((m) => m[1]);
+  const plainText = (h: string) => h.replace(/<span class="sr-only">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+  it('every chapter opens with an "in plain words" line, and there is a level toggle', () => {
+    expect(html.match(/class="plain-words"/g)).toHaveLength(CHAPTERS.length);
+    for (const c of CHAPTERS) expect(c.plain.split(' ').length, c.id).toBeLessThanOrEqual(25);
+    expect(html).toContain('data-level="student"');
+    expect(html).toContain('data-level="pro"');
+  });
+
+  it('has a student version of every chapter and every lifecycle step', () => {
+    expect(student.length).toBeGreaterThanOrEqual(CHAPTERS.length * 2 + STEPS.length);
+    for (const s of STEPS) expect(s.simple.length, s.id).toBeGreaterThan(40);
+  });
+
+  it('the student version avoids codes and function names, and keeps sentences short', () => {
+    const text = student.map(plainText).join(' ');
+    expect(text).not.toMatch(/\b(FR|BR|BRL|NFR|US)-\d/);
+    expect(text).not.toMatch(/[a-z_]+\(\)/);
+    const sentences = text.split(/(?<=[.!?])\s+/).filter((x) => x.split(' ').length > 2);
+    const avg = sentences.reduce((n, x) => n + x.split(' ').length, 0) / sentences.length;
+    expect(avg).toBeLessThan(18);
+  });
+
+  it('the student version still uses the real numbers', () => {
+    const text = student.map(plainText).join(' ');
+    for (const n of ['15 of 20', '20 out of 20', '3.65%', 'USD 25 million', '5.09%', '3.72%', '90754', '4525']) expect(text, n).toContain(n);
   });
 });
 
