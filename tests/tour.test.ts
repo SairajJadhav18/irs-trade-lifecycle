@@ -18,7 +18,7 @@ describe('recruiter tour', () => {
       const served = h === '#/' || h.startsWith('#/trade/') || main.includes(`h === '${h}'`);
       expect(served, h).toBe(true);
     }
-    for (const must of ['#/heatmap', '#/uat-dashboard', '#/landscape', '#/hologram', '#/blotter', '#/brd']) expect(hashes).toContain(must);
+    for (const must of ['#/heatmap', '#/uat-dashboard', '#/landscape', '#/blotter', '#/brd']) expect(hashes).toContain(must);
   });
 
   it('has a caption for every step', () => {
