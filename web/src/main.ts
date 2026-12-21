@@ -1,4 +1,5 @@
 import './style.css';
+import { initTheme, themeButtonHtml, wireThemeButton } from './theme';
 import { marked } from 'marked';
 import { initDb, resetDb, q, db } from './db';
 import { parseNamedQueries, type NamedQuery } from './sqlsplit';
@@ -123,6 +124,7 @@ async function shell(inner: string) {
         <span>Business date <span class="date">${esc(bd)}</span></span>
         <button class="btn small" id="eod" title="Roll to the next weekday and run the end-of-day batch">Run end of day ▸</button>
         <span class="spacer"></span>
+        ${themeButtonHtml()}
         <button class="btn small" id="guideBtn" title="Explain this page">? Guide</button>
         <label title="Show explanations after each action"><input type="checkbox" id="guideOn" ${guideEnabled() ? 'checked' : ''}> Explain my actions</label>
         <label>Acting as
@@ -138,6 +140,7 @@ async function shell(inner: string) {
     localStorage.setItem('irs-demo-user', currentUser);
     route();
   });
+  wireThemeButton();
   document.getElementById('guideBtn')!.addEventListener('click', () => showPageHint(location.hash || '#/'));
   document.getElementById('guideOn')!.addEventListener('change', (e) => setGuideEnabled((e.target as HTMLInputElement).checked));
   document.getElementById('eod')!.addEventListener('click', async () => {
@@ -566,6 +569,7 @@ async function route() {
 
 window.addEventListener('hashchange', () => { closeGuide(); fadeNext = true; route(); window.scrollTo(0, 0); });
 
+initTheme();
 (async () => {
   app.innerHTML = loadingHtml('Starting PostgreSQL (WebAssembly)…');
   await initDb((s) => (app.innerHTML = loadingHtml(s)));

@@ -1,0 +1,127 @@
+/* ---------------------------------------------------------------- glass UI, light theme (default) */
+:root {
+  --glass: rgba(255, 255, 255, .72);
+  --glass-strong: rgba(255, 255, 255, .88);
+  --glass-border: rgba(15, 42, 74, .10);
+  --glass-shadow: 0 8px 28px rgba(15, 42, 74, .08);
+  --surface-2: #f4f7fb;
+  --field: rgba(255, 255, 255, .9);
+  --field-border: #c9d3df;
+  --row-hover: rgba(29, 95, 168, .06);
+  --blob-1: rgba(70, 194, 167, .20);
+  --blob-2: rgba(37, 125, 224, .18);
+  --blob-3: rgba(15, 42, 74, .10);
+  --sidebar-bg: rgba(15, 42, 74, .94);
+}
+body {
+  background:
+    radial-gradient(900px 600px at 85% -10%, var(--blob-2), transparent 60%),
+    radial-gradient(800px 520px at 10% 110%, var(--blob-1), transparent 60%),
+    radial-gradient(700px 500px at 60% 55%, var(--blob-3), transparent 65%),
+    var(--bg);
+  background-attachment: fixed;
+}
+.card, .table-wrap, .doc, .hm-wrap, .glass-panel {
+  background: var(--glass);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(140%);
+  backdrop-filter: blur(14px) saturate(140%);
+}
+table.data { background: transparent; }
+table.data th { background: var(--glass-strong); }
+table.data tr.click:hover td { background: var(--row-hover); }
+.topbar {
+  background: var(--glass);
+  border-bottom-color: var(--glass-border);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  backdrop-filter: blur(16px) saturate(150%);
+}
+.sidebar { background: var(--sidebar-bg); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.guide { background: var(--glass-strong); -webkit-backdrop-filter: blur(18px) saturate(150%); backdrop-filter: blur(18px) saturate(150%); }
+.btn, select, input, textarea:not(.sql), .chip, .qlist button { background: var(--field); border-color: var(--field-border); color: var(--ink); }
+.btn.primary, .chip.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.theme-btn { min-width: 74px; }
+.theme-ico { display: inline-block; transition: transform .4s ease; }
+.theme-btn:hover .theme-ico { transform: rotate(-25deg); }
+
+/* ---------------------------------------------------------------- hero parallax */
+.hero { position: relative; overflow: hidden; isolation: isolate; }
+.hero::before {
+  content: ''; position: absolute; inset: -60px; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(260px 200px at 82% 18%, rgba(70, 194, 167, .45), transparent 70%),
+    radial-gradient(320px 240px at 12% 92%, rgba(37, 125, 224, .45), transparent 70%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, .05) 0 2px, transparent 2px 26px);
+  transform: translate3d(var(--par-x, 0px), var(--par-y, 0px), 0);
+  will-change: transform;
+}
+
+/* ---------------------------------------------------------------- dark theme */
+:root[data-theme='dark'] {
+  --navy: #2b5f96;
+  --navy-2: #3a73ae;
+  --ink: #e4ebf4;
+  --muted: #9aabc0;
+  --line: rgba(255, 255, 255, .10);
+  --bg: #0a1220;
+  --card: #121d2e;
+  --accent: #5fd3b8;
+  --accent-soft: rgba(95, 211, 184, .14);
+  --warn: #f5c060;
+  --warn-soft: rgba(245, 192, 96, .14);
+  --bad: #ff8a80;
+  --bad-soft: rgba(255, 138, 128, .14);
+  --info: #7db7ff;
+  --info-soft: rgba(125, 183, 255, .14);
+  --glass: rgba(20, 32, 50, .62);
+  --glass-strong: rgba(24, 38, 60, .92);
+  --glass-border: rgba(255, 255, 255, .09);
+  --glass-shadow: 0 10px 34px rgba(0, 0, 0, .35);
+  --surface-2: #17243a;
+  --field: rgba(255, 255, 255, .06);
+  --field-border: rgba(255, 255, 255, .16);
+  --row-hover: rgba(125, 183, 255, .08);
+  --blob-1: rgba(70, 194, 167, .16);
+  --blob-2: rgba(37, 125, 224, .22);
+  --blob-3: rgba(120, 90, 220, .10);
+  --sidebar-bg: rgba(8, 16, 30, .82);
+  --hm-mid: #2a3546;
+  --hm-pos: #4a94ea;
+  --hm-neg: #f0605f;
+}
+[data-theme='dark'] .pill { background: rgba(255, 255, 255, .08); color: #c7d3e2; }
+[data-theme='dark'] .pill.ok { background: var(--accent-soft); color: var(--accent); }
+[data-theme='dark'] .pill.warn { background: var(--warn-soft); color: var(--warn); }
+[data-theme='dark'] .pill.bad { background: var(--bad-soft); color: var(--bad); }
+[data-theme='dark'] .pill.info { background: var(--info-soft); color: var(--info); }
+[data-theme='dark'] .alert.bad { border-color: rgba(255, 138, 128, .35); }
+[data-theme='dark'] .alert.warn { border-color: rgba(245, 192, 96, .35); }
+[data-theme='dark'] .alert.info { border-color: rgba(125, 183, 255, .3); }
+[data-theme='dark'] table.data td, [data-theme='dark'] .timeline li { border-bottom-color: rgba(255, 255, 255, .06); }
+[data-theme='dark'] .doc th { background: rgba(255, 255, 255, .05); }
+[data-theme='dark'] .doc code { background: rgba(255, 255, 255, .08); }
+[data-theme='dark'] .doc .mermaid { background: #eef2f7; color: #1c2430; }
+[data-theme='dark'] .hero { background: linear-gradient(135deg, #0f2441, #1a3f6b); }
+[data-theme='dark'] .qlist button.on { border-color: var(--info); background: var(--info-soft); }
+[data-theme='dark'] .lbl-today { background: #fff; }
+[data-theme='dark'] .loading .spin { border-color: #2a3a52; border-top-color: var(--info); }
+[data-theme='dark'] .hm-cell { color: var(--ink); }
+[data-theme='dark'] .hm-cell.deep { color: #fff; }
+[data-theme='dark'] .nav a.active { background: rgba(125, 183, 255, .18); }
+[data-theme='dark'] .nav a:hover { background: rgba(255, 255, 255, .06); }
+
+/* Smooth cross-fade only while the theme is switching, so normal interactions stay snappy. */
+.theme-anim, .theme-anim *, .theme-anim *::before, .theme-anim *::after {
+  transition: background-color .4s ease, color .4s ease, border-color .4s ease, box-shadow .4s ease, fill .4s ease !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero::before { transform: none; will-change: auto; }
+  .theme-ico { transition: none; }
+}
+
+/* The 3D scene keeps its light canvas in both themes; keep its labels dark so they stay readable. */
+[data-theme='dark'] .scene-wrap { --muted: #5d6b7c; --ink: #1c2430; border-color: rgba(255, 255, 255, .12); }
+[data-theme='dark'] .btn:not(.primary):hover, [data-theme='dark'] .chip:not(.on):hover { background: rgba(255, 255, 255, .12); }
+[data-theme='dark'] .btn.primary:hover { background: var(--navy-2); }
