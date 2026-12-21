@@ -11,6 +11,7 @@ import { pageHologram } from './hologramPage';
 import { RISK_SQL, buildRiskGrid, type RiskRow } from './risk';
 import { heatmapHtml, wireHeatmap } from './heatmap';
 import { uatSummary, uatDashboardHtml, wireUatDashboard } from './uatdash';
+import { tourButtonHtml, wireTourButton, maybeAutoStartTour } from './tour';
 import brdMd from '../../docs/BRD.md?raw';
 import flowsMd from '../../docs/process-flows.md?raw';
 import modelMd from '../../docs/data-model.md?raw';
@@ -115,6 +116,7 @@ async function shell(inner: string) {
   <div class="layout">
     <aside class="sidebar">
       <div class="brand">IRS Trade Lifecycle<small>Business analysis portfolio project</small></div>
+      <div class="side-tools">${themeButtonHtml()}</div>
       <nav class="nav">${nav}</nav>
       <div class="foot">
         <p>Sairaj Jadhav · Dec 2026<br/>Personal project. Fictional firm and data.</p>
@@ -126,7 +128,7 @@ async function shell(inner: string) {
         <span>Business date <span class="date">${esc(bd)}</span></span>
         <button class="btn small" id="eod" title="Roll to the next weekday and run the end-of-day batch">Run end of day ▸</button>
         <span class="spacer"></span>
-        ${themeButtonHtml()}
+        ${tourButtonHtml()}
         <button class="btn small" id="guideBtn" title="Explain this page">? Guide</button>
         <label title="Show explanations after each action"><input type="checkbox" id="guideOn" ${guideEnabled() ? 'checked' : ''}> Explain my actions</label>
         <label>Acting as
@@ -143,6 +145,7 @@ async function shell(inner: string) {
     route();
   });
   wireThemeButton();
+  wireTourButton();
   document.getElementById('guideBtn')!.addEventListener('click', () => showPageHint(location.hash || '#/'));
   document.getElementById('guideOn')!.addEventListener('change', (e) => setGuideEnabled((e.target as HTMLInputElement).checked));
   document.getElementById('eod')!.addEventListener('click', async () => {
@@ -582,4 +585,5 @@ initTheme();
   app.innerHTML = loadingHtml('Starting PostgreSQL (WebAssembly)…');
   await initDb((s) => (app.innerHTML = loadingHtml(s)));
   await route();
+  maybeAutoStartTour();
 })();

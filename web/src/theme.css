@@ -125,3 +125,6 @@ table.data tr.click:hover td { background: var(--row-hover); }
 [data-theme='dark'] .scene-wrap { --muted: #5d6b7c; --ink: #1c2430; border-color: rgba(255, 255, 255, .12); }
 [data-theme='dark'] .btn:not(.primary):hover, [data-theme='dark'] .chip:not(.on):hover { background: rgba(255, 255, 255, .12); }
 [data-theme='dark'] .btn.primary:hover { background: var(--navy-2); }
+.sidebar .theme-btn { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .2); color: #dbe6f3; }
+.sidebar .theme-btn:hover { background: rgba(255, 255, 255, .16); }
+.side-tools { margin: 14px 6px 0; }
