@@ -10,6 +10,7 @@ import { passed as uatPassed, total as uatTotal } from '../../uat/results/cycle-
 import { pageHologram } from './hologramPage';
 import { RISK_SQL, buildRiskGrid, type RiskRow } from './risk';
 import { heatmapHtml, wireHeatmap } from './heatmap';
+import { uatSummary, uatDashboardHtml, wireUatDashboard } from './uatdash';
 import brdMd from '../../docs/BRD.md?raw';
 import flowsMd from '../../docs/process-flows.md?raw';
 import modelMd from '../../docs/data-model.md?raw';
@@ -85,6 +86,7 @@ const NAV: [string, string, string][] = [
   ['Analysis', '#/brd', 'BRD / FRD'],
   ['Analysis', '#/flows', 'Process flows'],
   ['Analysis', '#/model', 'Data model'],
+  ['Testing (UAT)', '#/uat-dashboard', 'UAT dashboard'],
   ['Testing (UAT)', '#/uat', 'UAT plan'],
   ['Testing (UAT)', '#/uat-results', 'Scenarios & results'],
   ['Testing (UAT)', '#/defects', 'Defect log'],
@@ -200,7 +202,7 @@ async function pageOverview() {
     <a class="card" href="#/brd"><h3>📄 Requirements (BRD / FRD)</h3><p>Background, scope, objectives, business and functional requirements, user stories with Given/When/Then acceptance criteria, business rules, FpML mapping, traceability.</p></a>
     <a class="card" href="#/flows"><h3>🔀 Process flows</h3><p>Swim-lane flow across Front Office, Middle Office, counterparty, Operations and the batch; trade status state model; confirmation break sequence; end-of-day steps.</p></a>
     <a class="card" href="#/model"><h3>🗄️ Data model</h3><p>Entity-relationship diagram, data dictionary and the database functions that implement the lifecycle engine.</p></a>
-    <a class="card" href="#/uat"><h3>✅ UAT package</h3><p>UAT plan with entry/exit criteria, 20 scenarios traced to user stories, two execution cycles (15/20 then 20/20) and a defect log with root causes and fixes.</p></a>
+    <a class="card" href="#/uat-dashboard"><h3>✅ UAT package</h3><p>UAT plan with entry/exit criteria, 20 scenarios traced to user stories, two execution cycles (15/20 then 20/20) and a defect log with root causes and fixes.</p></a>
     <a class="card" href="#/blotter"><h3>📊 Trade blotter</h3><p>${counts.trades} sample trades in every status, exception alerts, and a detail page per trade with actions, confirmations, settlements, cash flows and audit trail.</p></a>
     <a class="card" href="#/heatmap"><h3>🌡️ Risk heatmap</h3><p>Net PV01 of the open book by currency and tenor, computed live from the database. Buckets over the risk limit pulse; click one to drill down to its trades.</p></a>
     <a class="card" href="#/landscape"><h3>🧊 3D cash-flow landscape</h3><p>Every monthly net payment in the book as an interactive 3D surface (three.js): receive vs pay, settled vs projected, with today's date marked. Click any bar to open the trade.</p></a>
@@ -483,6 +485,11 @@ async function pageSql() {
   run();
 }
 
+async function pageUatDashboard() {
+  await shell(uatDashboardHtml(uatSummary(), esc));
+  cleanup = wireUatDashboard();
+}
+
 async function pageHeatmap() {
   const rows = await q<RiskRow>(RISK_SQL);
   const grid = buildRiskGrid(rows);
@@ -549,6 +556,7 @@ async function route() {
     else if (h === '#/brd') await renderDoc(brdMd);
     else if (h === '#/flows') await renderDoc(flowsMd);
     else if (h === '#/model') await renderDoc(modelMd);
+    else if (h === '#/uat-dashboard') await pageUatDashboard();
     else if (h === '#/uat') await renderDoc(uatPlanMd);
     else if (h === '#/uat-results') await renderDoc(uatResultsMd);
     else if (h === '#/defects') await renderDoc(defectsMd);
