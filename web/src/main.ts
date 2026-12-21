@@ -4,6 +4,8 @@ import { initDb, resetDb, q, db } from './db';
 import { parseNamedQueries, type NamedQuery } from './sqlsplit';
 import { guide, explainEvent, explainRefusal, pageHint, showPageHint, guideEnabled, setGuideEnabled, closeGuide } from './guide';
 import type { FlowPoint } from './landscape';
+import { typewriter, countUpOnView } from './motion';
+import { passed as uatPassed, total as uatTotal } from '../../uat/results/cycle-2.json';
 import brdMd from '../../docs/BRD.md?raw';
 import flowsMd from '../../docs/process-flows.md?raw';
 import modelMd from '../../docs/data-model.md?raw';
@@ -68,6 +70,10 @@ function resultTable(rows: Record<string, unknown>[], fields?: { name: string; d
 // ---------------------------------------------------------------- state
 let currentUser = localStorage.getItem('irs-demo-user') || 'MO_JCHEN';
 let blotterFilter = 'ALL';
+// Fade the content in only when the page changes, not when an action re-renders the same page.
+let fadeNext = true;
+// Number of automated Vitest tests (tests/*.test.ts); keep in step with `npm test`.
+const AUTOMATED_TESTS = 40;
 
 // ---------------------------------------------------------------- layout
 const NAV: [string, string, string][] = [
@@ -88,6 +94,8 @@ async function shell(inner: string) {
   const users = await q<{ user_id: string; full_name: string }>('SELECT user_id, full_name FROM app_user ORDER BY role, user_id');
   const bd = (await q<{ business_date: string }>('SELECT business_date FROM system_date'))[0].business_date;
   const hash = location.hash || '#/';
+  const fade = fadeNext;
+  fadeNext = false;
   let group = '';
   const nav = NAV.map(([g, href, label]) => {
     const head = g !== group ? `<div class="group">${g}</div>` : '';
@@ -117,7 +125,7 @@ async function shell(inner: string) {
         </label>
         <button class="btn small" id="reset" title="Reload the original sample data">Reset demo data</button>
       </div>
-      <div class="content">${inner}</div>
+      <div class="content${fade ? ' page-in' : ''}">${inner}</div>
     </div>
   </div>`;
   document.getElementById('actor')!.addEventListener('change', (e) => {
@@ -154,18 +162,30 @@ const loadingHtml = (s: string) => `<div class="loading"><div><div class="spin">
 
 // ---------------------------------------------------------------- pages
 async function pageOverview() {
-  const [counts] = await q<{ trades: number; events: number; cashflows: number; settlements: number }>(`
+  const [counts] = await q<{ trades: number; events: number; cashflows: number; settlements: number; tables: number; functions: number }>(`
     SELECT (SELECT count(*)::int FROM trade) trades, (SELECT count(*)::int FROM lifecycle_event) events,
-           (SELECT count(*)::int FROM cashflow) cashflows, (SELECT count(*)::int FROM settlement) settlements`);
+           (SELECT count(*)::int FROM cashflow) cashflows, (SELECT count(*)::int FROM settlement) settlements,
+           (SELECT count(*)::int FROM information_schema.tables WHERE table_schema = 'irs' AND table_type = 'BASE TABLE') tables,
+           (SELECT count(*)::int FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace WHERE n.nspname = 'irs') functions`);
+  const metric = (value: number, label: string, suffix = '') =>
+    `<div class="metric" role="group" aria-label="${value}${esc(suffix)} ${esc(label)}"><div class="value" aria-hidden="true"><span data-count="${value}">${value}</span>${esc(suffix)}</div><div class="label" aria-hidden="true">${esc(label)}</div></div>`;
   await shell(`
   <section class="hero">
-    <h1>OTC Derivatives Trade Lifecycle: Vanilla Interest Rate Swap</h1>
+    <p class="eyebrow">OTC Derivatives Trade Lifecycle · Vanilla Interest Rate Swap</p>
+    <h1 class="typewriter" id="heroTitle"><span class="tw-text" aria-hidden="true">From trade capture to settlement</span><span class="caret" aria-hidden="true"></span></h1>
     <p>A business-analysis project that follows a fixed-for-floating interest rate swap from execution through booking,
        confirmation, rate resets and settlement to maturity. It pairs the analysis documents a BA would write
        (BRD/FRD, user stories, acceptance criteria, process flows, FpML data mapping) with a working PostgreSQL model
        that enforces the same rules.</p>
     <p>The database runs in your browser (PostgreSQL compiled to WebAssembly). Everything you change is saved locally and can be reset.</p>
     <div class="tags"><span>BRD / FRD</span><span>16 functional requirements</span><span>10 user stories</span><span>Process &amp; state flows</span><span>PostgreSQL + PL/pgSQL</span><span>FpML mapping</span><span>UAT: 20 scenarios, 2 cycles</span><span>40 automated tests</span><span>3D view (three.js)</span><span>TypeScript</span><span>CI</span></div>
+  </section>
+
+  <section class="metrics" aria-label="Key numbers">
+    ${metric(counts.tables, 'PostgreSQL tables')}
+    ${metric(counts.functions, 'database functions')}
+    ${metric(AUTOMATED_TESTS, 'automated tests passing')}
+    ${metric(uatPassed, 'UAT scenarios passed', `/${uatTotal}`)}
   </section>
 
   <div class="grid cols-3">
@@ -194,6 +214,9 @@ async function pageOverview() {
   <p class="note">${counts.trades} trades · ${counts.cashflows} scheduled cash flows · ${counts.settlements} settlements · ${counts.events} audit events. Built from <a href="${REPO}/blob/main/db/schema.sql" target="_blank">schema.sql</a> and <a href="${REPO}/blob/main/db/seed.sql" target="_blank">seed.sql</a>.</p>
   <p class="note">Personal portfolio project by Sairaj Jadhav, December 2026. Harbourfront Markets and every counterparty, LEI, account and rate are fictional. It is not based on any employer's systems or documents.</p>
   `);
+  const stopType = typewriter(document.getElementById('heroTitle')!, 'From trade capture to settlement');
+  const stopCount = countUpOnView(app);
+  cleanup = () => { stopType(); stopCount(); };
 }
 
 async function renderDoc(md: string) {
@@ -523,7 +546,7 @@ async function route() {
   }
 }
 
-window.addEventListener('hashchange', () => { closeGuide(); route(); window.scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { closeGuide(); fadeNext = true; route(); window.scrollTo(0, 0); });
 
 (async () => {
   app.innerHTML = loadingHtml('Starting PostgreSQL (WebAssembly)…');

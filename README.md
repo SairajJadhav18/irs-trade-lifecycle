@@ -10,6 +10,8 @@ It pairs the documents a business analyst writes with a working PostgreSQL model
 
 > Personal project by Sairaj Jadhav, December 2026. The firm (Harbourfront Markets), all counterparties, LEIs, accounts and rates are fictional. It is not based on any employer's systems or documents.
 
+![Overview: typewriter headline and key metrics counting up](screenshots/00-hero-animation.gif)
+
 ![Overview](screenshots/01-overview.png)
 
 ## What's inside
@@ -26,6 +28,7 @@ It pairs the documents a business analyst writes with a working PostgreSQL model
 | **40 automated tests**: 20 unit tests on the database plus the 20 UAT scenarios kept as a regression suite | [tests/](tests/), [uat/](uat/) |
 | **Web demo** (TypeScript + Vite; PostgreSQL runs in the browser via PGlite/WebAssembly) | [web/](web/) |
 | **3D cash-flow landscape** (three.js): every monthly net payment of every swap, receive vs pay, settled vs projected, with today's date marked; hover for details, click a bar to open the trade; data table alternative | [web/src/landscape.ts](web/src/landscape.ts) |
+| **Overview motion**: typewriter headline, key metrics that count up as they scroll into view (table and function counts read live from the database, UAT result from the cycle 2 run), and a fade-in on page changes; all of it turns off under the system's reduce-motion setting | [web/src/motion.ts](web/src/motion.ts) |
 | **Guide pop-up**: after each action it explains in business terms what happened and what to do next; when the database refuses something it explains the control (e.g. segregation of duties) | [web/src/guide.ts](web/src/guide.ts) |
 | **CI**: loads the SQL into PostgreSQL 16, runs tests and type checks, builds the demo | [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 
