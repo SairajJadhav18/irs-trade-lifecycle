@@ -128,3 +128,11 @@ table.data tr.click:hover td { background: var(--row-hover); }
 .sidebar .theme-btn { background: rgba(255, 255, 255, .08); border-color: rgba(255, 255, 255, .2); color: #dbe6f3; }
 .sidebar .theme-btn:hover { background: rgba(255, 255, 255, .16); }
 .side-tools { margin: 14px 6px 0; }
+
+/* Key-number tiles on the overview */
+.metric {
+  background: var(--glass); border-color: var(--glass-border); box-shadow: var(--glass-shadow);
+  -webkit-backdrop-filter: blur(14px) saturate(140%); backdrop-filter: blur(14px) saturate(140%);
+}
+[data-theme='dark'] .metric .value { color: var(--ink); }
+[data-theme='dark'] .hero .eyebrow { color: #8fc0ea; }

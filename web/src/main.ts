@@ -79,7 +79,7 @@ let blotterFilter = 'ALL';
 // Fade the content in only when the page changes, not when an action re-renders the same page.
 let fadeNext = true;
 // Number of automated Vitest tests (tests/*.test.ts); keep in step with `npm test`.
-const AUTOMATED_TESTS = 40;
+const AUTOMATED_TESTS = 51;
 
 // ---------------------------------------------------------------- layout
 const NAV: [string, string, string][] = [
@@ -191,7 +191,7 @@ async function pageOverview() {
        (BRD/FRD, user stories, acceptance criteria, process flows, FpML data mapping) with a working PostgreSQL model
        that enforces the same rules.</p>
     <p>The database runs in your browser (PostgreSQL compiled to WebAssembly). Everything you change is saved locally and can be reset.</p>
-    <div class="tags"><span>BRD / FRD</span><span>16 functional requirements</span><span>10 user stories</span><span>Process &amp; state flows</span><span>PostgreSQL + PL/pgSQL</span><span>FpML mapping</span><span>UAT: 20 scenarios, 2 cycles</span><span>40 automated tests</span><span>3D view (three.js)</span><span>TypeScript</span><span>CI</span></div>
+    <div class="tags"><span>BRD / FRD</span><span>16 functional requirements</span><span>10 user stories</span><span>Process &amp; state flows</span><span>PostgreSQL + PL/pgSQL</span><span>FpML mapping</span><span>UAT: 20 scenarios, 2 cycles</span><span>51 automated tests</span><span>3D view (three.js)</span><span>TypeScript</span><span>CI</span></div>
   </section>
 
   <section class="metrics" aria-label="Key numbers">
