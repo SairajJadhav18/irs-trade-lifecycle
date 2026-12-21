@@ -29,6 +29,7 @@ It pairs the documents a business analyst writes with a working PostgreSQL model
 | **Web demo** (TypeScript + Vite; PostgreSQL runs in the browser via PGlite/WebAssembly) | [web/](web/) |
 | **3D cash-flow landscape** (three.js): every monthly net payment of every swap, receive vs pay, settled vs projected, with today's date marked; hover for details, click a bar to open the trade; data table alternative | [web/src/landscape.ts](web/src/landscape.ts) |
 | **Overview motion**: typewriter headline, key metrics that count up as they scroll into view (table and function counts read live from the database, UAT result from the cycle 2 run), and a fade-in on page changes; all of it turns off under the system's reduce-motion setting | [web/src/motion.ts](web/src/motion.ts) |
+| **Swap hologram** (three.js): one live swap as a floating wireframe hologram, with the notional as a tube, fixed-leg coupons (cyan) above and floating-leg coupons (magenta) below, today's ring and the next payment pulsing; HUD with notional, rate, latest fixing and next net payment, read from the database. Scan lines, flicker, bloom and mouse parallax; respects reduced motion, pauses off-screen, and has a flat SVG view for browsers without WebGL | [web/src/hologram.ts](web/src/hologram.ts), [web/src/hologramPage.ts](web/src/hologramPage.ts) |
 | **Guide pop-up**: after each action it explains in business terms what happened and what to do next; when the database refuses something it explains the control (e.g. segregation of duties) | [web/src/guide.ts](web/src/guide.ts) |
 | **CI**: loads the SQL into PostgreSQL 16, runs tests and type checks, builds the demo | [.github/workflows/ci.yml](.github/workflows/ci.yml) |
 
@@ -72,6 +73,12 @@ Every status change goes through `apply_lifecycle_event()`, which checks the eve
 ## Screenshots
 
 ![3D cash-flow landscape](screenshots/13-3d-landscape.png)
+
+![Swap hologram](screenshots/swap-hologram.png)
+
+_Swap hologram: IRS-0003 (CAD 75m, receive 3.40% fixed vs pay CAD-CORRA monthly). The flat view below is what browsers without WebGL see._
+
+![Swap hologram, flat view](screenshots/swap-hologram-flat.png)
 
 
 | | |
