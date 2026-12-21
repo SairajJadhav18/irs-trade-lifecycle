@@ -1,0 +1,45 @@
+:root { --hm-pos: #257de0; --hm-neg: #ec4647; --hm-mid: #efefef; --hm-limit: #fbb315; }
+.hm-wrap { padding: 16px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--card); overflow-x: auto; }
+.hm-grid { display: grid; grid-template-columns: 70px repeat(var(--cols), minmax(118px, 1fr)) 90px; gap: 6px; min-width: 760px; }
+.hm-head, .hm-corner { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); font-weight: 600; text-align: center; padding: 4px 0; }
+.hm-corner { text-align: left; text-transform: none; letter-spacing: 0; }
+.hm-row-head { display: flex; align-items: center; font-weight: 700; font-size: 15px; }
+.hm-total { display: flex; align-items: center; justify-content: flex-end; font-weight: 700; font-variant-numeric: tabular-nums; padding-right: 6px; }
+.hm-cell {
+  --pole: var(--hm-pos);
+  position: relative; min-height: 86px; border: 0; border-radius: 9px; cursor: pointer; font: inherit; color: var(--ink);
+  background: color-mix(in oklab, var(--pole) calc(12% + var(--t) * 88%), var(--hm-mid));
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  transition: transform .18s ease, box-shadow .18s ease, outline-color .18s;
+  outline: 2px solid transparent; outline-offset: 2px;
+}
+.hm-cell.neg { --pole: var(--hm-neg); }
+.hm-cell.empty { background: var(--hm-mid); cursor: default; opacity: .6; }
+.hm-cell.deep { color: #fff; }
+.hm-cell:not(.empty):hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(15,42,74,.18); }
+.hm-cell:focus-visible, .hm-cell.on { outline-color: var(--ink); }
+.hm-val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hm-sub { font-size: 11.5px; opacity: .85; }
+.hm-dash { color: var(--muted); font-size: 20px; }
+.hm-flag { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; background: var(--hm-limit); color: #3a2a00; border-radius: 999px; padding: 0 7px; margin-top: 2px; }
+.hm-cell.large { box-shadow: 0 0 0 2px var(--hm-limit); }
+.hm-cell.large::after {
+  content: ''; position: absolute; inset: -2px; border-radius: 11px; pointer-events: none;
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--hm-limit) 70%, transparent);
+  animation: hmPulse 1.8s ease-out infinite;
+}
+@keyframes hmPulse {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--hm-limit) 70%, transparent); }
+  70% { box-shadow: 0 0 0 12px color-mix(in srgb, var(--hm-limit) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+.hm-sw-limit { background: transparent; box-shadow: inset 0 0 0 2px var(--hm-limit); }
+.hm-drill { margin-top: 6px; }
+.hm-drill.in { animation: hmIn .25s ease-out; }
+@keyframes hmIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .hm-cell { transition: none; }
+  .hm-cell.large::after { animation: none; box-shadow: 0 0 0 4px color-mix(in srgb, var(--hm-limit) 45%, transparent); }
+  .hm-drill.in { animation: none; }
+  .hm-cell:not(.empty):hover { transform: none; }
+}

@@ -7,6 +7,8 @@ import type { FlowPoint } from './landscape';
 import { typewriter, countUpOnView } from './motion';
 import { passed as uatPassed, total as uatTotal } from '../../uat/results/cycle-2.json';
 import { pageHologram } from './hologramPage';
+import { RISK_SQL, buildRiskGrid, type RiskRow } from './risk';
+import { heatmapHtml, wireHeatmap } from './heatmap';
 import brdMd from '../../docs/BRD.md?raw';
 import flowsMd from '../../docs/process-flows.md?raw';
 import modelMd from '../../docs/data-model.md?raw';
@@ -86,6 +88,7 @@ const NAV: [string, string, string][] = [
   ['Testing (UAT)', '#/uat-results', 'Scenarios & results'],
   ['Testing (UAT)', '#/defects', 'Defect log'],
   ['Live demo', '#/blotter', 'Trade blotter'],
+  ['Live demo', '#/heatmap', 'Risk heatmap'],
   ['Live demo', '#/landscape', '3D cash-flow landscape'],
   ['Live demo', '#/hologram', 'Swap hologram'],
   ['Live demo', '#/new', 'Capture a trade'],
@@ -196,6 +199,7 @@ async function pageOverview() {
     <a class="card" href="#/model"><h3>🗄️ Data model</h3><p>Entity-relationship diagram, data dictionary and the database functions that implement the lifecycle engine.</p></a>
     <a class="card" href="#/uat"><h3>✅ UAT package</h3><p>UAT plan with entry/exit criteria, 20 scenarios traced to user stories, two execution cycles (15/20 then 20/20) and a defect log with root causes and fixes.</p></a>
     <a class="card" href="#/blotter"><h3>📊 Trade blotter</h3><p>${counts.trades} sample trades in every status, exception alerts, and a detail page per trade with actions, confirmations, settlements, cash flows and audit trail.</p></a>
+    <a class="card" href="#/heatmap"><h3>🌡️ Risk heatmap</h3><p>Net PV01 of the open book by currency and tenor, computed live from the database. Buckets over the risk limit pulse; click one to drill down to its trades.</p></a>
     <a class="card" href="#/landscape"><h3>🧊 3D cash-flow landscape</h3><p>Every monthly net payment in the book as an interactive 3D surface (three.js): receive vs pay, settled vs projected, with today's date marked. Click any bar to open the trade.</p></a>
     <a class="card" href="#/hologram"><h3>🛰️ Swap hologram</h3><p>One live swap as a rotating wireframe hologram: fixed vs floating coupons, notional and the next payment, with a flat view for browsers without WebGL.</p></a>
     <a class="card" href="#/new"><h3>✍️ Capture a trade</h3><p>Book a new swap. Validation for ISDA, SSIs, rate tolerance and user role happens in the database.</p></a>
@@ -476,6 +480,15 @@ async function pageSql() {
   run();
 }
 
+async function pageHeatmap() {
+  const rows = await q<RiskRow>(RISK_SQL);
+  const grid = buildRiskGrid(rows);
+  const bd = (await q<{ d: string }>('SELECT business_date::text AS d FROM system_date'))[0].d;
+  const fmt = { esc, money, pill: statusPill };
+  await shell(heatmapHtml(grid, bd, fmt));
+  wireHeatmap(grid, fmt);
+}
+
 async function pageLandscape() {
   const pts = await q<FlowPoint & { net: string }>(`
     WITH bd AS (SELECT business_date FROM system_date),
@@ -537,6 +550,7 @@ async function route() {
     else if (h === '#/uat-results') await renderDoc(uatResultsMd);
     else if (h === '#/defects') await renderDoc(defectsMd);
     else if (h === '#/blotter') await pageBlotter();
+    else if (h === '#/heatmap') await pageHeatmap();
     else if (h === '#/landscape') await pageLandscape();
     else if (h === '#/hologram') await pageHologram({ q, shell, esc, setCleanup: (fn) => (cleanup = fn), rerender: () => void route() });
     else if (h.startsWith('#/trade/')) await pageTrade(decodeURIComponent(h.slice(8)));
