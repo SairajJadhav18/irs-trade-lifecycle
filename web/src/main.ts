@@ -10,7 +10,8 @@ import { passed as uatPassed, total as uatTotal } from '../../uat/results/cycle-
 import { RISK_SQL, buildRiskGrid, type RiskRow } from './risk';
 import { heatmapHtml, wireHeatmap } from './heatmap';
 import { uatSummary, uatDashboardHtml, wireUatDashboard } from './uatdash';
-import { tourButtonHtml, wireTourButton, maybeAutoStartTour } from './tour';
+import { tourButtonHtml, wireTourButton, maybeAutoStartTour, startTour } from './tour';
+import { storyHtml, wireStory, pairFlows, type CashflowRow } from './story';
 import brdMd from '../../docs/BRD.md?raw';
 import flowsMd from '../../docs/process-flows.md?raw';
 import modelMd from '../../docs/data-model.md?raw';
@@ -78,11 +79,12 @@ let blotterFilter = 'ALL';
 // Fade the content in only when the page changes, not when an action re-renders the same page.
 let fadeNext = true;
 // Number of automated Vitest tests (tests/*.test.ts); keep in step with `npm test`.
-const AUTOMATED_TESTS = 51;
+const AUTOMATED_TESTS = 63;
 
 // ---------------------------------------------------------------- layout
 const NAV: [string, string, string][] = [
   ['Project', '#/', 'Overview'],
+  ['Project', '#/learn', 'Learn the story'],
   ['Analysis', '#/brd', 'BRD / FRD'],
   ['Analysis', '#/flows', 'Process flows'],
   ['Analysis', '#/model', 'Data model'],
@@ -189,7 +191,8 @@ async function pageOverview() {
        (BRD/FRD, user stories, acceptance criteria, process flows, FpML data mapping) with a working PostgreSQL model
        that enforces the same rules.</p>
     <p>The database runs in your browser (PostgreSQL compiled to WebAssembly). Everything you change is saved locally and can be reset.</p>
-    <div class="tags"><span>BRD / FRD</span><span>16 functional requirements</span><span>10 user stories</span><span>Process &amp; state flows</span><span>PostgreSQL + PL/pgSQL</span><span>FpML mapping</span><span>UAT: 20 scenarios, 2 cycles</span><span>51 automated tests</span><span>3D view (three.js)</span><span>TypeScript</span><span>CI</span></div>
+    <p class="hero-cta"><a class="btn primary" href="#/learn">📖 New to swaps? Learn the story in 10 minutes</a></p>
+    <div class="tags"><span>BRD / FRD</span><span>16 functional requirements</span><span>10 user stories</span><span>Process &amp; state flows</span><span>PostgreSQL + PL/pgSQL</span><span>FpML mapping</span><span>UAT: 20 scenarios, 2 cycles</span><span>63 automated tests</span><span>3D view (three.js)</span><span>TypeScript</span><span>CI</span></div>
   </section>
 
   <section class="metrics" aria-label="Key numbers">
@@ -200,6 +203,7 @@ async function pageOverview() {
   </section>
 
   <div class="grid cols-3">
+    <a class="card" href="#/learn"><h3>📖 Learn the story</h3><p>The whole project as a lesson for a beginner: what a swap is (with a real trade from the data, animated), who is involved, each lifecycle step linked to the demo, how it was tested, and a checkpoint per chapter.</p></a>
     <a class="card" href="#/brd"><h3>📄 Requirements (BRD / FRD)</h3><p>Background, scope, objectives, business and functional requirements, user stories with Given/When/Then acceptance criteria, business rules, FpML mapping, traceability.</p></a>
     <a class="card" href="#/flows"><h3>🔀 Process flows</h3><p>Swim-lane flow across Front Office, Middle Office, counterparty, Operations and the batch; trade status state model; confirmation break sequence; end-of-day steps.</p></a>
     <a class="card" href="#/model"><h3>🗄️ Data model</h3><p>Entity-relationship diagram, data dictionary and the database functions that implement the lifecycle engine.</p></a>
@@ -485,6 +489,15 @@ async function pageSql() {
   run();
 }
 
+async function pageLearn() {
+  const rows = await q<CashflowRow>(`SELECT c.payment_date::text AS payment_date, l.leg_type, c.amount, c.rate
+      FROM cashflow c JOIN irs_leg l USING (trade_id, leg_no) JOIN trade t ON t.trade_id = c.trade_id
+     WHERE t.trade_ref = 'IRS-0004' AND c.status <> 'CANCELLED' ORDER BY c.payment_date, l.leg_type`);
+  const ctx = { quarters: pairFlows(rows), automatedTests: AUTOMATED_TESTS, money };
+  await shell(storyHtml(ctx));
+  cleanup = wireStory(app, ctx, startTour);
+}
+
 async function pageUatDashboard() {
   await shell(uatDashboardHtml(uatSummary(), esc));
   cleanup = wireUatDashboard();
@@ -553,6 +566,7 @@ async function route() {
   if (cleanup) { cleanup(); cleanup = null; }
   try {
     if (h === '#/' || h === '') await pageOverview();
+    else if (h === '#/learn') await pageLearn();
     else if (h === '#/brd') await renderDoc(brdMd);
     else if (h === '#/flows') await renderDoc(flowsMd);
     else if (h === '#/model') await renderDoc(modelMd);

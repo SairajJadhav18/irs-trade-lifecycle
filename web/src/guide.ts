@@ -98,6 +98,7 @@ export function explainRefusal(msg: string) {
 // ------------------------------------------------------------ page hints
 const PAGE_HINTS: Record<string, [string, string]> = {
   '#/': ['Welcome', 'This is a working model of an interest rate swap\'s life, from trade to maturity. Read the analysis on the left, or open the <b>Trade blotter</b> and try the scenarios below. These boxes explain what happens as you go; switch them off with the <i>Guide</i> button at the top.'],
+  '#/learn': ['Learn the story', 'A short lesson on the whole project. Scroll through the six chapters, point at an underlined word for its meaning, and answer the checkpoint at the end of each chapter. Every "Try it" link opens that step in the live demo.'],
   '#/blotter': ['Trade blotter', 'Every swap and its status. The coloured boxes are exceptions an operations team would chase first. Click a trade to act on it.'],
   '#/uat-dashboard': ['UAT dashboard', 'The two test cycles at a glance: 15 of 20 scenarios passed in cycle 1, all 20 in cycle 2 after the five defects were fixed. Drag the slider to compare the cycles scenario by scenario.'],
   '#/heatmap': ['Risk heatmap', 'Each square is the net interest rate sensitivity (PV01) of all open swaps in one currency and tenor bucket. Blue gains if rates rise, red loses. Pulsing squares are over the risk limit. Click a square to list the trades behind it.'],

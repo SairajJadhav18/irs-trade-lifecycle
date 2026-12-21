@@ -5,11 +5,13 @@ import './tour.css';
 export interface TourStep { hash: string; target: string; title: string; text: string; seconds: number }
 
 export const TOUR_STEPS: TourStep[] = [
-  { hash: '#/', target: '.hero', seconds: 6, title: 'A swap, from trade to maturity',
+  { hash: '#/', target: '.hero', seconds: 5, title: 'A swap, from trade to maturity',
     text: 'A business-analysis portfolio project: the full lifecycle of a vanilla interest rate swap, with the documents a BA writes and a working PostgreSQL system that enforces them.' },
-  { hash: '#/brd', target: '.doc', seconds: 6, title: 'Requirements: BRD / FRD',
+  { hash: '#/learn', target: '.story-hero', seconds: 5, title: 'Learn the story',
+    text: 'New to swaps? A 10-minute lesson in six chapters: a real trade animated quarter by quarter, the people involved, each lifecycle step linked to the demo, and a checkpoint per chapter.' },
+  { hash: '#/brd', target: '.doc', seconds: 5, title: 'Requirements: BRD / FRD',
     text: '16 functional requirements, 10 user stories with Given/When/Then acceptance criteria, business rules, FpML data mapping and a traceability matrix.' },
-  { hash: '#/flows', target: '.doc .mermaid', seconds: 6, title: 'Process flows',
+  { hash: '#/flows', target: '.doc .mermaid', seconds: 5, title: 'Process flows',
     text: 'Swim-lane flow across Front Office, Middle Office, the counterparty, Operations and the overnight batch, plus the trade status state model.' },
   { hash: '#/model', target: '.doc .mermaid', seconds: 5, title: 'Data model',
     text: '16 tables, triggers and 13 PL/pgSQL functions: the lifecycle rules live in the database, not just on paper.' },
@@ -17,9 +19,9 @@ export const TOUR_STEPS: TourStep[] = [
     text: 'Every swap and its status. The coloured alerts are what an operations team chases first: failed payments, T+1 confirmation breaches, upcoming maturities.' },
   { hash: '#/trade/IRS-0007', target: '.actions', seconds: 7, title: 'Controls you can try',
     text: 'Only the actions valid for the current status are offered, and the database checks the user\'s role. Switch "Acting as" to a trader and the booking is refused.' },
-  { hash: '#/heatmap', target: '.hm-wrap', seconds: 7, title: 'Risk heatmap',
+  { hash: '#/heatmap', target: '.hm-wrap', seconds: 6, title: 'Risk heatmap',
     text: 'Net PV01 by currency and tenor, computed live from the swap book. Buckets over the risk limit pulse; click one to drill down to the trades.' },
-  { hash: '#/landscape', target: '#scene', seconds: 6, title: '3D cash-flow landscape',
+  { hash: '#/landscape', target: '#scene', seconds: 5, title: '3D cash-flow landscape',
     text: 'Every monthly net payment as an interactive three.js surface: receive vs pay, settled vs projected. Drag to rotate, click a bar to open the trade.' },
   { hash: '#/uat-dashboard', target: '#cmp', seconds: 7, title: 'UAT: 15/20 to 20/20',
     text: 'Two test cycles from the real results: five defects found in cycle 1, fixed, then a full regression in cycle 2 with every scenario passing.' },
